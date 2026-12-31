@@ -3,6 +3,7 @@ import { rawatToken } from "./akun";
 import { q } from "./db";
 import { env } from "./env";
 import { sinkronInbox } from "./inbox";
+import { sinkronStatistik } from "./statistik";
 import { prosesTerbit } from "./terbit";
 
 /** Kunci untuk pemanggil jadwal. Diturunkan dari ENCRYPTION_KEY supaya tidak ada rahasia tambahan yang harus disetel. */
@@ -19,6 +20,7 @@ export async function satuPutaran(batasMs = 50_000) {
   await Promise.all([
     aman("token", rawatToken()),
     aman("inbox", sinkronInbox()),
+    aman("statistik", sinkronStatistik()),
     aman("terbit", (async () => {
       for (;;) {
         dikerjakan += await prosesTerbit();

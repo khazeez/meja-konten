@@ -10,6 +10,7 @@ import { ambilPercakapan, bisaDibalas, daftarPercakapan, siapkanBalasan } from "
 import { ambilKonten, batalkanJadwalOlehAi, brandDraf, buatKonten, cekKataTerlarang, daftarDraf, jadwalkanOlehAi, ubahOlehAi, type Draf } from "./konten";
 import { daftarMedia } from "./media";
 import type { Akses } from "./oauth";
+import { ringkasStatistik } from "./statistik";
 import { BATAS_TEKS, hitungKarakter, periksa, PLATFORM, type Platform, type Status } from "./platform";
 import { dariWib, keInputWib } from "./waktu";
 
@@ -186,6 +187,23 @@ export function buatServerMcp({ asisten, bolehJadwal }: Akses) {
     const b = await pilih(a.brand_id);
     const platform = await jadwalkanOlehAi(b.id, a.draf_id, null, pelaku);
     return { pesan: `Masuk antrean terbit untuk ${b.nama} di ${platform}. Belum tentu berhasil, cek statusnya dengan ambil_konten.`, ...(await catatanKirim(b.id, platform)) };
+  }));
+
+  s.registerTool("lihat_statistik", {
+    title: "Lihat statistik konten", annotations: BACA,
+    description: "Jumlah dilihat, suka, komentar, dan dibagikan untuk konten yang terbit dalam 7, 30, atau 90 hari terakhir, diurutkan dari yang paling banyak dilihat. null berarti angkanya tidak tersedia, bukan nol. Pakai untuk belajar dari konten yang berhasil; jangan mengarang angka.",
+    inputSchema: { brand_id: zBrand, hari: z.union([z.literal(7), z.literal(30), z.literal(90)]).default(30) },
+  }, (a) => jawab(async () => {
+    const b = await pilih(a.brand_id);
+    const [r, akun] = await Promise.all([ringkasStatistik(b.id, a.hari), semuaAkun(b.id)]);
+    return {
+      brand: b.nama, hari: a.hari, total: r.total, jumlah_terukur: r.terukur, belum_terukur: r.pos.length - r.terukur - r.manual, posting_manual_tidak_terukur: r.manual,
+      masalah: akun.filter((x) => x.statistik_kesalahan).map((x) => `${x.platform}: ${x.statistik_kesalahan}`),
+      konten: r.pos.filter((p) => p.diambil_pada).slice(0, 50).map((p) => ({
+        konten_id: p.konten_id, topik: p.topik, platform: p.platform, terbit_wib: keInputWib(p.terbit_pada), dilihat: p.dilihat, jangkauan: p.jangkauan,
+        suka: p.suka, komentar: p.komentar, dibagikan: p.dibagikan, disimpan: p.disimpan, dibaca_wib: keInputWib(p.diambil_pada!),
+      })),
+    };
   }));
 
   s.registerTool("daftar_media", {

@@ -14,6 +14,8 @@ import { semuaAkun } from "@/lib/akun";
 import { wajibMasuk } from "@/lib/auth";
 import { ambilKonten, riwayatDraf, uuidSah, type Draf } from "@/lib/konten";
 import { daftarMedia } from "@/lib/media";
+import { angkaPenuh } from "@/lib/angka";
+import { angkaKonten } from "@/lib/statistik";
 import { alasanDitahan, NAMA } from "@/lib/platform";
 import { geserHari, jamWib, keInputWib, lengkapWib, tanggalWib } from "@/lib/waktu";
 
@@ -28,7 +30,7 @@ export default async function Detail({ params, searchParams }: { params: Promise
   const { konten, draf } = data;
   // Akun, foto, dan aturan mengikuti brand pemilik konten, apa pun brand yang sedang aktif.
   const milik = konten.brand_id;
-  const [brand, media, akun] = await Promise.all([ambilBrand(milik), daftarMedia(milik), semuaAkun(milik)]);
+  const [brand, media, akun, angka] = await Promise.all([ambilBrand(milik), daftarMedia(milik), semuaAkun(milik), angkaKonten(id)]);
   const pustaka = media.map(({ id, berkas, berkas_ig, nama_asli, jenis }) => ({ id, berkas, berkas_ig, nama_asli, jenis }));
   const berjalan = draf.some((d) => d.status === "memproses" || (d.status === "terjadwal" && d.jadwal!.getTime() < Date.now() + 60_000));
 
@@ -61,6 +63,7 @@ export default async function Detail({ params, searchParams }: { params: Promise
               {d.status === "memproses" && <p className="sukses">Sedang dikirim ke {NAMA[d.platform]}.</p>}
               {d.status === "disetujui" && <p className="sukses">{d.jadwal ? `Diingatkan ${lengkapWib(d.jadwal)} WIB` : "Disetujui, tapi belum dijadwalkan."}</p>}
               {d.status === "terbit" && <p className="sukses">Terbit {lengkapWib(d.terbit_pada!)} WIB{d.permalink && <>. <a href={d.permalink} target="_blank" rel="noreferrer">Lihat postingan</a></>}</p>}
+              {d.status === "terbit" && <AngkaPos a={angka.find((x) => x.draf_id === d.id)} otomatis={!!d.remote_id && !!a} />}
               {d.catatan_revisi && <p className="peringatan"><strong>Catatan revisimu:</strong> {d.catatan_revisi}</p>}
               {d.status === "ditolak" && <p className="peringatan">Draf ini kamu tolak. Pulihkan di halaman <Link href="/persetujuan">Persetujuan</Link>.</p>}
               {d.kesalahan && <p className={d.status === "gagal" ? "galat" : "peringatan"}>{d.kesalahan}</p>}
@@ -83,6 +86,17 @@ export default async function Detail({ params, searchParams }: { params: Promise
           ) };
         })} />
     </>
+  );
+}
+
+function AngkaPos({ a, otomatis }: { a?: Awaited<ReturnType<typeof angkaKonten>>[number]; otomatis: boolean }) {
+  if (!a) return otomatis ? <p className="redup kecil">Jumlah dilihat, suka, dan komentar muncul di sini setelah angkanya dibaca.</p> : null;
+  const isi = ([["Dilihat", a.dilihat], ["Jangkauan", a.jangkauan], ["Suka", a.suka], ["Komentar", a.komentar], ["Dibagikan", a.dibagikan], ["Disimpan", a.disimpan]] as const).filter(([, n]) => n !== null);
+  return (
+    <div>
+      <dl className="angka-pos">{isi.map(([nama, n]) => <div key={nama}><dt>{nama}</dt><dd>{angkaPenuh(n)}</dd></div>)}</dl>
+      <p className="redup kecil">Dibaca {lengkapWib(a.diambil_pada)}. <Link href="/statistik">Lihat semua statistik</Link></p>
+    </div>
   );
 }
 

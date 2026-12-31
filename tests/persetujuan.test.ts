@@ -221,7 +221,7 @@ test("hasil yang belum pasti hanya bisa diputuskan pemilik", async () => {
 test("MCP tidak punya jalan untuk menyetujui atau mengirim balasan", async () => {
   const s = buatServerMcp({ asisten: "claude", bolehJadwal: true }) as unknown as { _registeredTools: object };
   assert.deepEqual(Object.keys(s._registeredTools).sort(), ["ambil_konten", "ambil_profil_brand", "baca_percakapan", "batalkan_jadwal", "buat_konten",
-    "daftar_brand", "daftar_konten", "daftar_media", "daftar_pesan", "jadwalkan_konten", "siapkan_balasan", "terbitkan_sekarang", "ubah_draf"]);
+    "daftar_brand", "daftar_konten", "daftar_media", "daftar_pesan", "jadwalkan_konten", "lihat_statistik", "siapkan_balasan", "terbitkan_sekarang", "ubah_draf"]);
   assert.doesNotMatch(await readFile("lib/mcp.ts", "utf8"), /setujuiDraf|simpanDraf|cobaLagi|tandaiTerbit|pindahJadwal|kirimBalasan/);
 });
 

@@ -88,6 +88,14 @@ Buat aplikasi di Meta for Developers, buat token untuk akunmu sendiri, lalu temp
 
 Tanpa akun tersambung, aplikasi tetap berguna: saat jadwal tiba, konten muncul di Beranda untuk disalin dan diterbitkan sendiri.
 
+## Statistik
+
+Halaman **Statistik** menampilkan jumlah dilihat, suka, komentar, dan dibagikan untuk konten yang terbit lewat aplikasi. Di HP, buka dari Beranda. Asisten AI bisa membacanya lewat `lihat_statistik`.
+
+- Token perlu izin tambahan: `instagram_business_manage_insights`, `threads_manage_insights`, dan `read_insights` untuk Facebook. Tanpa izin ini, konten tetap bisa terbit.
+- Angka dibaca tiap 6 jam selama dua hari pertama, lalu sekali sehari sampai 90 hari.
+- Konten yang kamu posting sendiri tidak ikut dihitung.
+
 ## Jika pengiriman gagal
 
 Gangguan sementara dicoba lagi hingga tiga kali. Jika koneksi putus saat mengirim, aplikasi memeriksa Meta dulu sebelum mengulang. Jika hasilnya tetap tidak pasti, aplikasi berhenti dan meminta kamu mengecek akun, supaya konten tidak terbit dua kali. Jadwal yang terlewat lebih dari 6 jam tidak diterbitkan mendadak.
@@ -107,6 +115,7 @@ Tes memakai server Meta tiruan dan PostgreSQL lokal, jangan proyek Supabase. Dat
 | `lib/brand.ts` | Daftar brand, profil, dan penghapusan |
 | `lib/konten.ts` | Aturan draf, persetujuan, dan jadwal. Fungsi berakhiran `OlehAi` adalah satu-satunya yang boleh dipanggil MCP untuk mengubah draf |
 | `lib/terbit.ts` | Penerbitan dan pencegahan posting ganda |
+| `lib/statistik.ts` | Pengambilan dan ringkasan angka postingan |
 | `lib/meta/` | Koneksi per platform |
 | `lib/mcp.ts` | Alat yang tersedia untuk asisten AI |
 | `lib/gudang.ts` | Penyimpanan media: Supabase Storage atau disk |

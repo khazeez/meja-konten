@@ -16,9 +16,9 @@ import { lengkapWib } from "@/lib/waktu";
 
 export const metadata = { title: "Pengaturan" };
 const IZIN: Record<Platform, string> = {
-  instagram: "Akun bisnis atau kreator. Izin: instagram_business_basic, instagram_business_content_publish, dan instagram_business_manage_messages untuk DM.",
-  facebook: "Halaman, bukan profil pribadi. Izin: pages_show_list, pages_manage_posts, pages_read_engagement, dan pages_messaging untuk DM.",
-  threads: "Izin: threads_basic dan threads_content_publish.",
+  instagram: "Akun bisnis atau kreator. Izin: instagram_business_basic, instagram_business_content_publish, dan instagram_business_manage_messages untuk DM. Tambahkan instagram_business_manage_insights bila ingin melihat statistik.",
+  facebook: "Halaman, bukan profil pribadi. Izin: pages_show_list, pages_manage_posts, pages_read_engagement, dan pages_messaging untuk DM. Tambahkan read_insights bila ingin melihat jumlah dilihat.",
+  threads: "Izin: threads_basic dan threads_content_publish. Tambahkan threads_manage_insights bila ingin melihat statistik.",
 };
 
 const MASUK = "Masuk dengan password aplikasi ini, lalu pilih Izinkan.";

@@ -2,6 +2,7 @@ import { rawatToken } from "@/lib/akun";
 import { jelaskanGalatDb, pool } from "@/lib/db";
 import { sinkronInbox } from "@/lib/inbox";
 import { catatDetak } from "@/lib/putaran";
+import { sinkronStatistik } from "@/lib/statistik";
 import { prosesTerbit } from "@/lib/terbit";
 
 process.env.DB_POOL_MAX ??= "4";
@@ -29,5 +30,6 @@ await Promise.all([
   }),
   putar("token", rawatToken),
   putar("inbox", sinkronInbox),
+  putar("statistik", () => sinkronStatistik()),
 ]);
 await pool.end();

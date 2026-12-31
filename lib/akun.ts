@@ -10,8 +10,9 @@ import { dekripsi, enkripsi } from "./rahasia";
 export type Akun = {
   brand_id: number; platform: Platform; remote_id: string; nama: string; kedaluwarsa: Date | null;
   dicek_pada: Date | null; kesalahan: string | null; inbox_kesalahan: string | null; inbox_dicek_pada: Date | null;
+  statistik_kesalahan: string | null;
 };
-const KOLOM = "brand_id, platform, remote_id, nama, kedaluwarsa, dicek_pada, kesalahan, inbox_kesalahan, inbox_dicek_pada";
+const KOLOM = "brand_id, platform, remote_id, nama, kedaluwarsa, dicek_pada, kesalahan, inbox_kesalahan, inbox_dicek_pada, statistik_kesalahan";
 
 export const semuaAkun = (brandId: number) => q<Akun>(`select ${KOLOM} from akun where brand_id = $1`, [brandId]);
 
@@ -100,8 +101,10 @@ export async function sambungkan(brandId: number, platform: Platform, tokenMenta
   await q(
     `insert into akun (platform, remote_id, nama, token_enc, kedaluwarsa, brand_id, dicek_pada) values ($1,$2,$3,$4,$5,$6,now())
      on conflict (brand_id, platform) do update set remote_id = $2, nama = $3, token_enc = $4, kedaluwarsa = $5, dicek_pada = now(),
-       kesalahan = null, inbox_kesalahan = null, inbox_dicek_pada = null, tersambung_pada = now()`,
+       kesalahan = null, inbox_kesalahan = null, inbox_dicek_pada = null, statistik_kesalahan = null, statistik_jeda = null, tersambung_pada = now()`,
     [platform, id, nama, enkripsi(token), kedaluwarsa, brandId]);
+  // Token baru bisa membawa izin statistik, jadi angkanya langsung dibaca ulang.
+  await q("update draf d set statistik_dicek_pada = null from konten k where k.id = d.konten_id and k.brand_id = $1 and d.platform = $2 and d.status = 'terbit'", [brandId, platform]);
   return null;
 }
 

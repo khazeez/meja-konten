@@ -15,6 +15,9 @@ const GAMBAR = {
   kirim: "M20 4 4 10.5l6.5 3L13.5 20zM10.5 13.5 20 4",
   pesan: "M4 5.5h16v11H11l-4 3.5v-3.5H4z",
   tautan: "M10 14a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.5 6.8M14 10a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.3-1.3",
+  mata: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6ZM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z",
+  suka: "M12 19.5S4.5 15 4.5 9.5A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7.5 1.5c0 5.5-7.5 10-7.5 10Z",
+  grafik: "M6 19v-6M12 19V5M18 19v-9",
   cek: "m6 12.5 4 4 8-9",
 };
 /** Ikon kecil di atas alas berwarna. Hiasan saja, selalu didampingi teks. */

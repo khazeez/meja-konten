@@ -12,7 +12,9 @@ import { q } from "@/lib/db";
 import { daftarPercakapan } from "@/lib/inbox";
 import { daftarDraf, drafAntara, type Draf } from "@/lib/konten";
 import { klienAktif } from "@/lib/oauth";
+import { angkaPenuh } from "@/lib/angka";
 import { NAMA } from "@/lib/platform";
+import { ringkasStatistik } from "@/lib/statistik";
 import { dariWib, formatTanggal, geserHari, jamWib, keInputWib, seninDari, tanggalWib } from "@/lib/waktu";
 
 export const metadata = { title: "Beranda" };
@@ -25,10 +27,10 @@ export default async function Beranda() {
   const jam = Number(keInputWib(kini).slice(11, 13));
   const salam = jam < 4 ? "malam" : jam < 11 ? "pagi" : jam < 15 ? "siang" : jam < 18 ? "sore" : "malam";
   const senin = seninDari(hari);
-  const [draf, setuju, gagal, pekan, akun, percakapan, detak, brand, klien] = await Promise.all([
+  const [draf, setuju, gagal, pekan, akun, percakapan, detak, brand, klien, statistik] = await Promise.all([
     daftarDraf(id, ["draf"], 30), daftarDraf(id, ["disetujui"]), daftarDraf(id, ["gagal"]),
     drafAntara(id, dariWib(`${senin}T00:00`)!, dariWib(`${geserHari(senin, 7)}T00:00`)!), semuaAkun(id), daftarPercakapan(id),
-    q<{ hidup: boolean }>("select waktu > now() - interval '3 minutes' hidup from detak"), ambilBrand(id), klienAktif(),
+    q<{ hidup: boolean }>("select waktu > now() - interval '3 minutes' hidup from detak"), ambilBrand(id), klienAktif(), ringkasStatistik(id, 30),
   ]);
   const manual = setuju.filter((d) => d.jadwal && d.jadwal <= kini);
   const tampil = pekan.filter((d) => ["terjadwal", "memproses", "terbit"].includes(d.status))
@@ -75,6 +77,10 @@ export default async function Beranda() {
           <span><strong>{tunggu} draf menunggu persetujuanmu</strong><span className="redup">Periksa, lalu setujui atau minta revisi.</span></span><span aria-hidden="true">→</span>
         </Link>
       )}
+
+      {(akun.length > 0 || statistik.pos.length > 0) && <Link href="/statistik" className="tunggu biru"><Lambang g="grafik" w="biru" />
+        <span><strong>{statistik.total.dilihat === null ? "Statistik" : `${angkaPenuh(statistik.total.dilihat)} kali dilihat`}</strong><span className="redup">{statistik.total.dilihat === null ? "Lihat berapa orang yang melihat dan menyukai kontenmu." : "Dari konten yang terbit 30 hari terakhir."}</span></span><span aria-hidden="true">→</span>
+      </Link>}
 
       {lanjut >= 0 && (
         <section className="mulai">
