@@ -1,6 +1,6 @@
 import { q, tx, type Q } from "./db";
 import { Galat } from "./galat";
-import { kataTerlarangDalam, periksa, type MediaRingkas, type Platform, type Status } from "./platform";
+import { kataTerlarangDalam, NAMA, periksa, type MediaRingkas, type Platform, type Status } from "./platform";
 
 export type Brand = {
   nama: string; gaya_bahasa: string; audiens: string; kata_terlarang: string[]; contoh_caption: string[]; catatan: string;
@@ -109,7 +109,7 @@ export const ubahOlehClaude = (id: string, u: Ubahan) => tx(async (q) => {
   await terapkan(q, d, u);
 });
 
-export type Aksi = { jenis: "simpan" } | { jenis: "setujui"; jadwal: Date | null };
+export type Aksi = { jenis: "simpan" | "bagikan-media" } | { jenis: "setujui"; jadwal: Date | null; ikut?: { id: string; versi: number }[] };
 
 /** Menyimpan isi editor dan, bila diminta, menyetujui persis isi tersebut. */
 export const simpanDraf = (id: string, versi: number, u: { teks: string; media: string[] }, aksi: Aksi) => tx(async (q) => {
@@ -118,13 +118,26 @@ export const simpanDraf = (id: string, versi: number, u: { teks: string; media: 
   await terapkan(q, d, u);
   const baru = await kunci(q, id, null);
   const salah = periksa(baru.platform, baru.teks, baru.media);
-  if (aksi.jenis === "simpan") {
+  if (aksi.jenis !== "setujui") {
     // Yang sudah disetujui tetap disetujui, kecuali isinya menjadi tidak layak terbit.
     if (salah.length && d.status !== "draf") throw new Galat(salah.join(" "));
+    if (aksi.jenis === "bagikan-media") {
+      // Hanya mengisi yang masih kosong, jadi pilihan foto di versi lain tidak tertimpa.
+      const lain = await q<{ id: string }>(
+        "select id from draf d where konten_id = $1 and id <> $2 and status = 'draf' and not exists (select 1 from draf_media where draf_id = d.id)", [d.konten_id, id]);
+      for (const l of lain) await terapkan(q, await kunci(q, l.id, null), { media: u.media });
+    }
     return;
   }
   if (salah.length) throw new Galat(salah.join(" "));
   await jadwalkan(q, id, aksi.jadwal);
+  for (const s of aksi.ikut ?? []) {
+    const l = await kunci(q, s.id, s.versi);
+    if (l.konten_id !== d.konten_id || l.status !== "draf") throw new Galat("Versi lain sudah berubah. Muat ulang halaman.");
+    const kurang = periksa(l.platform, l.teks, l.media);
+    if (kurang.length) throw new Galat(`${NAMA[l.platform]}: ${kurang.join(" ")}`);
+    await jadwalkan(q, l.id, aksi.jadwal);
+  }
 });
 
 async function jadwalkan(q: Q, id: string, jadwal: Date | null) {

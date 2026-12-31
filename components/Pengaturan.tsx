@@ -1,11 +1,20 @@
 "use client";
 import { useActionState, useState } from "react";
-import { aksiSambung } from "@/app/aksi";
+import { aksiAplikasi, aksiSambung } from "@/app/aksi";
 import type { Platform } from "@/lib/platform";
 import { kirimForm, Pesan } from "./Form";
+import { kabari } from "./Toast";
+
+const denganKabar = (aksi: typeof aksiSambung): typeof aksiSambung => async (s, f) => {
+  const r = await aksi(s, f);
+  if (r.ok) kabari(r.ok);
+  return r;
+};
+const sambung = denganKabar(aksiSambung);
+const aplikasi = denganKabar(aksiAplikasi);
 
 export function FormToken({ p, ganti }: { p: Platform; ganti: boolean }) {
-  const [h, kirim, jalan] = useActionState(aksiSambung, {});
+  const [h, kirim, jalan] = useActionState(sambung, {});
   return (
     <form className="tumpuk rapat" onSubmit={(e) => { e.preventDefault(); kirimForm(e, kirim); }}>
       <input type="hidden" name="platform" value={p} />
@@ -15,7 +24,21 @@ export function FormToken({ p, ganti }: { p: Platform; ganti: boolean }) {
         <><label htmlFor="halaman">Pilih Halaman</label>
           <select id="halaman" name="halaman">{h.halaman.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select></>
       )}
-      <div><button className="tombol" disabled={jalan}>{jalan ? "Memeriksa ke Meta" : h.halaman ? "Sambungkan Halaman ini" : ganti ? "Ganti token" : "Sambungkan"}</button></div>
+      <div><button className="tombol utama" disabled={jalan}>{jalan ? "Memeriksa ke Meta" : h.halaman ? "Sambungkan Halaman ini" : ganti ? "Ganti token" : "Sambungkan"}</button></div>
+      <Pesan h={h} />
+    </form>
+  );
+}
+
+export function FormAplikasi({ appId }: { appId?: string }) {
+  const [h, kirim, jalan] = useActionState(aplikasi, {});
+  return (
+    <form className="tumpuk rapat" onSubmit={(e) => { e.preventDefault(); kirimForm(e, kirim); }}>
+      <label htmlFor="app-id">App ID</label>
+      <input id="app-id" name="app_id" inputMode="numeric" autoComplete="off" defaultValue={appId} required />
+      <label htmlFor="app-secret">{appId ? "App Secret baru" : "App Secret"}</label>
+      <input id="app-secret" name="app_secret" type="password" autoComplete="off" required />
+      <div><button className="tombol utama" disabled={jalan}>{jalan ? "Memeriksa ke Meta" : "Simpan"}</button></div>
       <Pesan h={h} />
     </form>
   );
@@ -26,7 +49,7 @@ export function ContohCaption({ awal }: { awal: string[] }) {
   return (
     <div className="tumpuk rapat">
       <span className="label">Contoh caption</span>
-      <p className="redup kecil">Isi 5–10 caption yang kamu suka supaya gaya Claude mendekati gayamu.</p>
+      <p className="redup kecil">Tempel 5–10 caption yang kamu suka. Claude akan meniru gayanya.</p>
       {isi.map((c, i) => (
         <div key={c.k}>
           <textarea name="contoh" rows={3} defaultValue={c.t} aria-label={`Contoh caption ${i + 1}`} />

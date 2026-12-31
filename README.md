@@ -56,7 +56,7 @@ Foto dan video tersimpan di server, kecuali `SUPABASE_SECRET_KEY` diisi. Cadangk
 
 ## Menyambungkan Claude
 
-1. Isi **Pengaturan > Profil brand**, termasuk 5–10 contoh caption.
+1. Isi **Pengaturan > Brand**, termasuk 5–10 contoh caption.
 2. Di Claude, tambahkan konektor buatan sendiri dengan alamat `https://konten.domainmu.com/mcp`.
 3. Masuk dengan password aplikasi, lalu pilih **Izinkan**.
 4. Coba: "Buatkan konten tentang menu baru kami, es kopi pandan 22 ribu, untuk semua platform."
@@ -65,10 +65,10 @@ Claude hanya bisa membuat draf, mengusulkan jadwal, dan menyiapkan balasan. Tida
 
 ## Menyambungkan akun Meta
 
-Buat aplikasi di Meta for Developers, buat token untuk akunmu sendiri, lalu tempel di **Pengaturan > Akun media sosial**. Izin yang dibutuhkan tertulis di sana.
+Buat aplikasi di Meta for Developers, buat token untuk akunmu sendiri, lalu tempel di **Pengaturan > Akun**. Izin yang dibutuhkan tertulis di sana.
 
 - **Instagram dan Threads:** token berumur panjang diperpanjang otomatis.
-- **Facebook:** isi `META_APP_ID` dan `META_APP_SECRET` supaya token pendek ditukar otomatis menjadi token panjang.
+- **Facebook:** isi App ID dan App Secret di **Aplikasi Meta**, di halaman yang sama, supaya token pendek ditukar otomatis menjadi token panjang.
 
 Tanpa akun tersambung, aplikasi tetap berguna: saat jadwal tiba, konten muncul di Beranda untuk disalin dan diterbitkan sendiri.
 

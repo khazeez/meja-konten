@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { aksiHapusMedia } from "@/app/aksi";
 import { Thumb } from "@/components/Editor";
 import { Form, TombolYakin } from "@/components/Form";
@@ -5,14 +6,14 @@ import { Unggah } from "@/components/Unggah";
 import { wajibMasuk } from "@/lib/auth";
 import { daftarMedia } from "@/lib/media";
 
-export const metadata = { title: "Pustaka media" };
+export const metadata = { title: "Foto dan video" };
 export default async function Pustaka() {
   await wajibMasuk();
   const media = await daftarMedia();
   return (
     <>
-      <header className="kepala"><h1>Pustaka media</h1><Unggah /></header>
-      <p className="redup">Foto otomatis diubah ke JPEG. Untuk Instagram, foto yang terlalu tinggi atau lebar diberi tepi putih.</p>
+      <header className="kepala"><div><Link href="/konten" className="kembali">← Konten</Link><h1>Foto dan video</h1></div><Unggah /></header>
+      <p className="redup">Semua yang pernah kamu unggah. Ukurannya otomatis disesuaikan untuk tiap platform.</p>
       {media.length ? (
         <ul className="galeri">{media.map((m) => (
           <li key={m.id}>

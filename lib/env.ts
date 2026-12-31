@@ -5,6 +5,9 @@ function wajib(nama: string): string {
 }
 
 // Getter, supaya build tidak membutuhkan rahasia.
+/** Versi Graph API Meta. */
+const VERSI = "v27.0";
+
 export const env = {
   get databaseUrl() {
     const u = wajib("DATABASE_URL").trim();
@@ -31,14 +34,11 @@ export const env = {
     return k;
   },
   get mediaDir() { return process.env.MEDIA_DIR || "./data/media"; },
-  get appId() { return process.env.META_APP_ID || ""; },
-  get appSecret() { return process.env.META_APP_SECRET || ""; },
-  get igBase() { return process.env.META_IG_BASE || `https://graph.instagram.com/${versi()}`; },
+  get igBase() { return process.env.META_IG_BASE || `https://graph.instagram.com/${VERSI}`; },
   get igRefreshBase() { return process.env.META_IG_BASE || "https://graph.instagram.com"; },
-  get fbBase() { return process.env.META_FB_BASE || `https://graph.facebook.com/${versi()}`; },
+  get fbBase() { return process.env.META_FB_BASE || `https://graph.facebook.com/${VERSI}`; },
   get threadsBase() { return process.env.META_THREADS_BASE || "https://graph.threads.com/v1.0"; },
   get threadsRefreshBase() { return process.env.META_THREADS_BASE || "https://graph.threads.com"; },
 };
-const versi = () => process.env.META_GRAPH_VERSION || "v27.0";
 
 export const publikHttps = () => env.publicUrl.startsWith("https://");

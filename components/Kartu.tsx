@@ -14,54 +14,39 @@ export function perTopik(draf: Draf[]): Draf[][] {
   return [...m.values()];
 }
 
-function keterangan(d: Draf) {
-  if (d.terbit_pada) return lengkapWib(d.terbit_pada);
-  if (d.status === "gagal") return "Perlu diperiksa";
-  if (d.jadwal) return lengkapWib(d.jadwal);
-  if (d.status !== "draf") return "Belum dijadwalkan";
-  if (!d.teks.trim() && !d.media.length) return "Belum ada teks";
-  if (d.platform === "instagram" && !d.media.length) return "Butuh foto atau video";
-  if (periksa(d.platform, d.teks, d.media).length) return "Perlu diperbaiki";
-  return d.usulan_jadwal ? `Usulan ${lengkapWib(d.usulan_jadwal)}` : "Siap disetujui";
+/** Yang paling butuh perhatian menentukan status satu topik. */
+const URUTAN: Status[] = ["gagal", "draf", "memproses", "terjadwal", "disetujui", "terbit"];
+
+function ringkasan(draf: Draf[], s: Status): string {
+  const sama = draf.filter((d) => d.status === s);
+  const waktu = (d: Draf) => d.terbit_pada ?? d.jadwal;
+  if (s === "gagal") return `${sama.map((d) => NAMA[d.platform]).join(", ")} gagal terbit`;
+  if (s === "draf") {
+    if (sama.every((d) => !d.teks.trim() && !d.media.length)) return "Belum ada tulisan";
+    const kurang = sama.find((d) => periksa(d.platform, d.teks, d.media).length);
+    if (!kurang) return "Siap dijadwalkan";
+    return kurang.platform === "instagram" && !kurang.media.length ? "Instagram butuh foto atau video" : `${NAMA[kurang.platform]} belum lengkap`;
+  }
+  const awal = sama.map(waktu).filter((w): w is Date => !!w).sort((a, b) => a.getTime() - b.getTime())[0];
+  if (s === "memproses") return "Sedang dikirim";
+  if (!awal) return "Disetujui, belum dijadwalkan";
+  return s === "terbit" ? `Terbit ${lengkapWib(awal)}` : `Akan terbit ${lengkapWib(awal)}`;
 }
 
-/** Satu topik beserta semua versinya, supaya topik yang sama tidak tampil berulang. */
+/** Satu topik, satu baris, beserta semua platformnya. */
 export function KartuTopik({ draf }: { draf: Draf[] }) {
   const [awal] = draf;
   const media = draf.flatMap((d) => d.media)[0];
+  const status = URUTAN.find((s) => draf.some((d) => d.status === s))!;
+  const tuju = draf.find((d) => d.status === status)!;
   return (
-    <li className="kartu topik">
-      <Link href={`/konten/${awal.konten_id}`} className="kartu-tautan">
-        <div className="kartu-teks">
-          <strong className="topik-judul">{awal.topik}</strong>
-          <p className="cuplikan">{draf.find((d) => d.teks.trim())?.teks ?? "Belum ada teks"}</p>
-        </div>
-        {media && <div className="kartu-media"><Thumb m={media} /></div>}
+    <li>
+      <Link href={`/konten/${awal.konten_id}?p=${tuju.platform}`} className="topik">
+        <span className="topik-media">{media && <Thumb m={media} />}</span>
+        <span className="topik-isi"><strong>{awal.topik}</strong><span className="redup">{ringkasan(draf, status)}</span></span>
+        <span className="ikon-baris">{draf.map((d) => <IkonPlatform key={d.id} p={d.platform} />)}</span>
+        <StatusChip s={status} />
       </Link>
-      <ul className="versi">{draf.map((d) => (
-        <li key={d.id}><Link href={`/konten/${d.konten_id}#${d.platform}`}>
-          <IkonPlatform p={d.platform} /><span className="versi-nama">{NAMA[d.platform]}</span><span className="versi-ket">{keterangan(d)}</span><StatusChip s={d.status} />
-        </Link></li>
-      ))}</ul>
-    </li>
-  );
-}
-
-export function BarisDraf({ d, children }: { d: Draf; children?: React.ReactNode }) {
-  const waktu = d.terbit_pada ?? d.jadwal;
-  return (
-    <li className="kartu">
-      <Link href={`/konten/${d.konten_id}#${d.platform}`} className="kartu-tautan">
-        <div className="kartu-teks">
-          <div className="baris rapat"><Cap p={d.platform} /><StatusChip s={d.status} /></div>
-          <strong>{d.topik}</strong>
-          <p className="cuplikan">{d.teks || "Belum ada teks"}</p>
-          {waktu && <p className="kecil redup">{lengkapWib(waktu)}</p>}
-          {d.kesalahan && <p className="kecil galat-teks">{d.kesalahan}</p>}
-        </div>
-        {d.media[0] && <div className="kartu-media"><Thumb m={d.media[0]} /></div>}
-      </Link>
-      {children}
     </li>
   );
 }

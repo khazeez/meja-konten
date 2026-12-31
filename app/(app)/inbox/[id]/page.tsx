@@ -19,8 +19,7 @@ export default async function Obrolan({ params }: { params: Promise<{ id: string
   const bisa = bisaDibalas(p.masuk_terakhir);
   return (
     <div className="kolom">
-      <Link href="/inbox">← Inbox</Link>
-      <header className="kepala"><h1>{p.peserta_nama}</h1><Cap p={p.platform} /></header>
+      <header className="kepala"><Link href="/inbox" className="kembali">← Pesan</Link><h1>{p.peserta_nama}</h1><Cap p={p.platform} /></header>
       <ol className="obrolan">{pesan.map((m) => (
         <li key={m.id} className={m.dari_kita ? "kita" : ""}><p>{m.teks}</p><time>{lengkapWib(m.waktu)}</time></li>
       ))}</ol>
@@ -29,10 +28,10 @@ export default async function Obrolan({ params }: { params: Promise<{ id: string
         <input type="hidden" name="id" value={id} />
         <div className="tumpuk">
           <div>
-            <label htmlFor="teks">{rancangan ? "Rancangan balasan" : "Balasan"}</label>
+            <label htmlFor="teks">{rancangan ? "Balasan yang disiapkan" : "Balasan"}</label>
             <textarea id="teks" name="teks" rows={4} defaultValue={rancangan?.teks ?? ""} required />
           </div>
-          {bisa ? <div className="baris"><button className="tombol utama" name="aksi" value="kirim">Setujui dan kirim</button><button className="tombol" name="aksi" value="simpan">Simpan rancangan</button></div>
+          {bisa ? <div className="baris"><button className="tombol utama" name="aksi" value="kirim">Kirim balasan</button><button className="tombol" name="aksi" value="simpan">Simpan dulu</button></div>
             : <p className="peringatan">Sudah lewat 24 jam sejak pesan terakhir, jadi Meta tidak mengizinkan balasan dari sini. Balas lewat aplikasi aslinya.</p>}
         </div>
       </Form>

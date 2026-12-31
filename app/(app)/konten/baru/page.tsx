@@ -1,5 +1,6 @@
 import { aksiKontenBaru } from "@/app/aksi";
 import { Form } from "@/components/Form";
+import { IkonPlatform } from "@/components/Ikon";
 import { wajibMasuk } from "@/lib/auth";
 import { NAMA, PLATFORM } from "@/lib/platform";
 
@@ -8,16 +9,23 @@ export default async function Baru() {
   await wajibMasuk();
   return (
     <div className="kolom">
-      <h1>Tulis konten</h1>
-      <p className="redup">Untuk konten buatan AI, tulis topiknya di chat Claude. Drafnya akan muncul di sini.</p>
+      <header>
+        <h1>Mau posting tentang apa?</h1>
+        <p className="redup">Mau dibuatkan AI? Kirim topiknya ke Claude, dan drafnya muncul di Beranda.</p>
+      </header>
       <Form aksi={aksiKontenBaru}>
-        <div className="tumpuk">
-          <div><label htmlFor="topik">Topik</label><input id="topik" name="topik" required maxLength={200} /></div>
-          <div><label htmlFor="tujuan">Tujuan <span className="redup">(opsional)</span></label><input id="tujuan" name="tujuan" maxLength={500} /></div>
-          <div><label htmlFor="catatan">Catatan <span className="redup">(opsional)</span></label><textarea id="catatan" name="catatan" rows={3} maxLength={5000} /></div>
-          <fieldset className="polos"><legend className="label">Platform</legend>
-            <div className="baris">{PLATFORM.map((p) => <label key={p} className="centang"><input type="checkbox" name="platform" value={p} defaultChecked /> {NAMA[p]}</label>)}</div>
+        <div className="tumpuk lega">
+          <div><label htmlFor="topik">Topik</label><input id="topik" name="topik" required maxLength={200} placeholder="Menu baru: es kopi pandan" /></div>
+          <fieldset className="polos"><legend className="label">Terbit di mana?</legend>
+            <div className="chip-baris">{PLATFORM.map((p) => <label key={p} className="chip"><input type="checkbox" name="platform" value={p} defaultChecked /><span><IkonPlatform p={p} />{NAMA[p]}</span></label>)}</div>
           </fieldset>
+          <details>
+            <summary>Tambah tujuan atau catatan</summary>
+            <div className="tumpuk">
+              <div><label htmlFor="tujuan">Tujuan</label><input id="tujuan" name="tujuan" maxLength={500} /></div>
+              <div><label htmlFor="catatan">Catatan</label><textarea id="catatan" name="catatan" rows={3} maxLength={5000} /></div>
+            </div>
+          </details>
           <div><button className="tombol utama">Lanjut menulis</button></div>
         </div>
       </Form>

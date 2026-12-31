@@ -4,7 +4,7 @@ import type { Platform } from "@/lib/platform";
 import { siapkan } from "./siap";
 
 const { m, q, tutup } = await siapkan("uji_terbit");
-const { sambungkan, semuaAkun, kredensial, rawatToken } = await import("@/lib/akun");
+const { sambungkan, semuaAkun, kredensial, rawatToken, simpanAplikasi, aplikasiMeta } = await import("@/lib/akun");
 const K = await import("@/lib/konten");
 const { prosesTerbit } = await import("@/lib/terbit");
 const inbox = await import("@/lib/inbox");
@@ -49,6 +49,23 @@ test("token tersimpan terenkripsi dan diperpanjang", async () => {
   await rawatToken();
   assert.equal((await kredensial("instagram"))!.token, "token-ketiga");
   assert.ok((await semuaAkun()).every((x) => !x.kesalahan));
+});
+
+test("App ID dan Secret disimpan dari Pengaturan, lalu dipakai menukar token Facebook", async () => {
+  await assert.rejects(simpanAplikasi("abc", "rahasia"), /angka/);
+  m.atur(() => ({ kode: 400, isi: { error: { code: 190, message: "Invalid" } } }));
+  await assert.rejects(simpanAplikasi("123456", "salah"), /menolak App ID/);
+  assert.equal(await aplikasiMeta(), null);
+  m.atur((c) => c.jalur === "/123456" ? { isi: { name: "Kopi App" } }
+    : c.jalur === "/oauth/access_token" ? { isi: { access_token: "panjang" } }
+    : c.jalur === "/me/accounts" ? { isi: { data: [{ id: "9", name: "Kopi", access_token: "token-" + c.p.access_token }] } } : undefined);
+  assert.deepEqual(await simpanAplikasi(" 123456 ", "rahasia"), { app_id: "123456", nama: "Kopi App" });
+  const [r] = await q<{ secret_enc: string }>("select secret_enc from aplikasi_meta");
+  assert.ok(!r.secret_enc.includes("rahasia"));
+  await sambungkan("facebook", "pendek");
+  assert.equal(m.panggilan.find((c) => c.jalur === "/oauth/access_token")?.p.client_secret, "rahasia");
+  assert.equal((await kredensial("facebook"))?.token, "token-panjang");
+  await q("delete from aplikasi_meta");
 });
 
 test("draf yang belum disetujui tidak pernah terbit", async () => {

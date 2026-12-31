@@ -30,7 +30,7 @@ export default async function Masuk({ searchParams }: { searchParams: Promise<{ 
       </section>
       <section className="masuk-form">
         <div>
-          <h1>Masuk</h1>
+          <div><h1>Selamat datang</h1><p className="redup">Masuk untuk membuka mejamu.</p></div>
           <Form aksi={aksiMasuk}>
             <div className="tumpuk">
               <input type="hidden" name="lanjut" value={typeof lanjut === "string" ? lanjut : ""} />
@@ -38,7 +38,7 @@ export default async function Masuk({ searchParams }: { searchParams: Promise<{ 
               <button className="tombol utama">Masuk</button>
             </div>
           </Form>
-          <p className="redup kecil">Lupa password? Lihat baris ADMIN_PASSWORD di berkas .env.</p>
+          <p className="redup kecil">Lupa password? Lihat ADMIN_PASSWORD di pengaturan server.</p>
         </div>
       </section>
     </main>

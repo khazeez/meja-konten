@@ -46,11 +46,12 @@ async function kirim(berkas: File, maju: (p: number) => void): Promise<MediaRing
   return r;
 }
 
-export function Unggah({ selesai }: { selesai?: (m: MediaRingkas) => void }) {
+export function Unggah({ selesai, luas }: { selesai?: (m: MediaRingkas) => void; luas?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [proses, setProses] = useState("");
   const [galat, setGalat] = useState("");
+  const [seret, setSeret] = useState(false);
   async function pilih(daftar: FileList | null) {
     const semua = [...(daftar ?? [])];
     setGalat("");
@@ -72,8 +73,11 @@ export function Unggah({ selesai }: { selesai?: (m: MediaRingkas) => void }) {
     <div>
       <input ref={input} type="file" hidden multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime"
         onChange={(e) => pilih(e.target.files)} />
-      <button type="button" className="tombol" disabled={!!proses} onClick={() => input.current?.click()}>
-        <span aria-live="polite">{proses || "Unggah foto atau video"}</span>
+      <button type="button" className={luas ? `jatuhkan${seret ? " seret" : ""}` : "tombol"} disabled={!!proses} onClick={() => input.current?.click()}
+        onDragOver={(e) => { e.preventDefault(); setSeret(true); }} onDragLeave={() => setSeret(false)}
+        onDrop={(e) => { e.preventDefault(); setSeret(false); pilih(e.dataTransfer.files); }}>
+        <span aria-live="polite">{proses || (luas ? "Pilih foto atau video" : "Tambah foto atau video")}</span>
+        {luas && !proses && <small>atau seret ke sini</small>}
       </button>
       {galat && <p className="galat" role="alert">{galat}</p>}
     </div>

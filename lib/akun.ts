@@ -23,6 +23,25 @@ export async function kredensial(platform: Platform): Promise<Kredensial | null>
 type Token = { access_token: string; expires_in?: number };
 const habisPada = (detik?: number) => (detik ? new Date(Date.now() + detik * 1000) : null);
 
+export type AplikasiMeta = { app_id: string; nama: string };
+export const aplikasiMeta = async () => (await q<AplikasiMeta>("select app_id, nama from aplikasi_meta"))[0] ?? null;
+
+/** App ID dan App Secret dicocokkan ke Meta dulu, supaya salah tempel langsung ketahuan. */
+export async function simpanAplikasi(idMentah: string, secretMentah: string): Promise<AplikasiMeta> {
+  const [id, secret] = [idMentah.trim(), secretMentah.trim()];
+  if (!/^\d{5,30}$/.test(id)) throw new Galat("App ID hanya berisi angka. Salin dari App settings > Basic di Meta.");
+  if (!secret) throw new Galat("App Secret masih kosong.");
+  const app = await meta<{ name?: string }>("GET", `${env.fbBase}/${id}`, `${id}|${secret}`, { fields: "name" }).catch((e) => {
+    if (e instanceof MetaGalat) throw new Galat(e.sementara ? e.message : "Meta menolak App ID atau App Secret ini. Periksa lagi keduanya.");
+    throw e;
+  });
+  const nama = app.name ?? id;
+  await q(
+    `insert into aplikasi_meta (app_id, nama, secret_enc) values ($1,$2,$3)
+     on conflict (id) do update set app_id = $1, nama = $2, secret_enc = $3, diubah_pada = now()`, [id, nama, enkripsi(secret)]);
+  return { app_id: id, nama };
+}
+
 export type PilihanHalaman = { id: string; nama: string }[];
 
 /** Memeriksa token ke Meta, lalu menyimpannya terenkripsi. Mengembalikan daftar Halaman jika harus dipilih dulu. */
@@ -40,9 +59,10 @@ export async function sambungkan(platform: Platform, tokenMentah: string, halama
       const r = await meta<{ id: string; username: string }>("GET", `${env.threadsBase}/me`, token, { fields: "id,username" });
       [id, nama] = [r.id, `@${r.username}`];
     } else {
-      if (env.appId && env.appSecret) {
+      const [app] = await q<{ app_id: string; secret_enc: string }>("select app_id, secret_enc from aplikasi_meta");
+      if (app) {
         const t = await meta<Token>("GET", `${env.fbBase}/oauth/access_token`, token, {
-          grant_type: "fb_exchange_token", client_id: env.appId, client_secret: env.appSecret, fb_exchange_token: token,
+          grant_type: "fb_exchange_token", client_id: app.app_id, client_secret: dekripsi(app.secret_enc), fb_exchange_token: token,
         }).catch(() => null); // Token Halaman tidak bisa ditukar; pakai apa adanya.
         if (t) token = t.access_token;
       }

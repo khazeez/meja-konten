@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { sambungkan, type PilihanHalaman } from "@/lib/akun";
+import { sambungkan, simpanAplikasi, type PilihanHalaman } from "@/lib/akun";
 import { keluar, masuk, wajibMasuk } from "@/lib/auth";
 import { jelaskanGalatDb, q } from "@/lib/db";
 import { Galat } from "@/lib/galat";
@@ -73,11 +73,11 @@ export async function aksiSimpanDraf(_: Hasil, f: FormData): Promise<Hasil> {
     const isi = { teks: teks(f, "teks").replace(/\r\n/g, "\n"), media: f.getAll("media").map(String) };
     const aksi: K.Aksi =
       mau === "setujui" ? { jenis: "setujui", jadwal: null }
-      : mau === "jadwalkan" ? { jenis: "setujui", jadwal: jadwal(f) }
+      : mau === "jadwalkan" ? { jenis: "setujui", jadwal: jadwal(f), ikut: teks(f, "ikut").split(",").filter(Boolean).map((s) => ({ id: s.split(":")[0], versi: Number(s.split(":")[1]) })) }
       : mau === "sekarang" ? { jenis: "setujui", jadwal: new Date() }
-      : { jenis: "simpan" };
+      : { jenis: mau === "bagikan-media" ? "bagikan-media" : "simpan" };
     await K.simpanDraf(teks(f, "id"), Number(f.get("versi")), isi, aksi);
-    return { ok: { setujui: "Disetujui.", jadwalkan: "Dijadwalkan.", sekarang: "Masuk antrean, terbit dalam beberapa saat." }[mau] ?? "Tersimpan." };
+    return { ok: { setujui: "Disetujui.", jadwalkan: f.get("ikut") ? "Semua dijadwalkan." : "Dijadwalkan.", "bagikan-media": "Foto dipakai di semua versi.", sekarang: "Masuk antrean, terbit dalam beberapa saat." }[mau] ?? "Tersimpan." };
   });
 }
 
@@ -116,6 +116,12 @@ export const aksiBrand = async (_: Hasil, f: FormData) => jalankan(async () => {
   });
   return { ok: "Profil brand tersimpan." };
 });
+
+export const aksiAplikasi = async (_: Hasil, f: FormData) => jalankan(async () => {
+  const { nama } = await simpanAplikasi(teks(f, "app_id"), teks(f, "app_secret"));
+  return { ok: `Aplikasi ${nama} tersimpan.` };
+});
+export const aksiHapusAplikasi = async () => jalankan(async () => { await q("delete from aplikasi_meta"); });
 
 export const aksiSambung = async (_: Hasil, f: FormData) => jalankan(async () => {
   const halaman = await sambungkan(platform(f), teks(f, "token"), teks(f, "halaman") || undefined);

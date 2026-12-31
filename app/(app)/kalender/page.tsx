@@ -37,8 +37,8 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
       <header className="kepala">
         <h1>Kalender</h1>
         <nav className="saring" aria-label="Tampilan">
-          <Link href={url("minggu", tanggal)} aria-current={!bulanan ? "page" : undefined}>Minggu</Link>
-          <Link href={url("bulan", tanggal)} aria-current={bulanan ? "page" : undefined}>Bulan</Link>
+          <Link href={url("minggu", tanggal)} aria-current={!bulanan ? "page" : undefined}>Per minggu</Link>
+          <Link href={url("bulan", tanggal)} aria-current={bulanan ? "page" : undefined}>Per bulan</Link>
         </nav>
       </header>
       <div className="antara navigasi">
@@ -74,15 +74,15 @@ function Hari({ t, isi, kini }: { t: string; isi: Draf[]; kini: boolean }) {
   return (
     <section className="hari">
       <h3>{formatTanggal(t, { weekday: "long", day: "numeric", month: "short" })}{kini && <span className="kini-label"> Hari ini</span>}</h3>
-      {isi.length === 0 ? <p className="redup kecil">Kosong</p> : (
+      {isi.length === 0 ? <p className="redup kecil">Belum ada konten</p> : (
         <ul className="daftar">{isi.map((d) => (
           <li key={d.id} className="acara">
             <time>{jamWib((d.terbit_pada ?? d.jadwal)!)}</time>
             <div>
-              <Link href={`/konten/${d.konten_id}#${d.platform}`}><strong>{d.topik}</strong></Link>
+              <Link href={`/konten/${d.konten_id}?p=${d.platform}`}><strong>{d.topik}</strong></Link>
               <div className="baris rapat"><Cap p={d.platform} /><StatusChip s={d.status} /></div>
               {["terjadwal", "disetujui"].includes(d.status) && (
-                <details><summary>Pindahkan</summary>
+                <details><summary>Pindahkan jadwal</summary>
                   <Form aksi={aksiDraf}>
                     <input type="hidden" name="id" value={d.id} />
                     <div className="baris">

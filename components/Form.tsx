@@ -1,18 +1,22 @@
 "use client";
 import { startTransition, useActionState, useState, type ReactNode } from "react";
 import type { Hasil } from "@/app/aksi";
+import { kabari } from "./Toast";
 
 type Aksi = (h: Hasil, f: FormData) => Promise<Hasil>;
 
 export function Pesan({ h }: { h: Hasil }) {
   if (h.galat) return <p className="galat" role="alert">{h.galat}</p>;
-  if (h.ok) return <p className="sukses" role="status">{h.ok}</p>;
   return null;
 }
 
 /** Form dengan pesan hasil dan tombol yang terkunci selama proses. Isian tidak hilang saat gagal. */
 export function Form({ aksi, children, className }: { aksi: Aksi; children: ReactNode; className?: string }) {
-  const [h, kirim, jalan] = useActionState(aksi, {});
+  const [h, kirim, jalan] = useActionState(async (s: Hasil, f: FormData) => {
+    const r = await aksi(s, f);
+    if (r.ok) kabari(r.ok);
+    return r;
+  }, {});
   return (
     <form
       className={className}
@@ -34,11 +38,11 @@ export function kirimForm(e: React.FormEvent<HTMLFormElement>, kirim: (f: FormDa
 }
 
 /** Tombol yang meminta konfirmasi di tempat sebelum mengirim form. */
-export function TombolYakin({ label, tanya, ya, value, className = "tombol" }: {
-  label: string; tanya: string; ya: string; value: string; className?: string;
+export function TombolYakin({ label, tanya, ya, value, className = "tombol", mati }: {
+  label: string; tanya: string; ya: string; value: string; className?: string; mati?: boolean;
 }) {
   const [buka, setBuka] = useState(false);
-  if (!buka) return <button type="button" className={className} onClick={() => setBuka(true)}>{label}</button>;
+  if (!buka) return <button type="button" className={className} disabled={mati} onClick={() => setBuka(true)}>{label}</button>;
   return (
     <span className="yakin" role="group" aria-label={tanya}>
       <span>{tanya}</span>
@@ -48,10 +52,10 @@ export function TombolYakin({ label, tanya, ya, value, className = "tombol" }: {
   );
 }
 
-export function Salin({ teks, label = "Salin teks" }: { teks: string; label?: string }) {
+export function Salin({ teks, label = "Salin teks", className = "tombol" }: { teks: string; label?: string; className?: string }) {
   const [s, setS] = useState<"" | "ok" | "gagal">("");
   return (
-    <button type="button" className="tombol" onClick={async () => {
+    <button type="button" className={className} onClick={async () => {
       try {
         await navigator.clipboard.writeText(teks);
         setS("ok");
