@@ -28,7 +28,7 @@ export default async function DaftarKonten({ searchParams }: { searchParams: Pro
         {Object.entries(SARING).map(([k, s]) => <Link key={k} href={`/konten?status=${k}`} aria-current={aktif === s ? "page" : undefined}>{s.nama}</Link>)}
       </nav>
       {draf.length ? <ul className="daftar">{perTopik(draf).map((t) => <KartuTopik key={t[0].konten_id} draf={t} />)}</ul>
-        : <p className="kosong">{aktif?.kosong ?? "Belum ada konten. Kirim satu topik ke Claude, atau tulis sendiri."}</p>}
+        : <p className="kosong">{aktif?.kosong ?? "Belum ada konten. Kirim satu topik ke asisten AI, atau tulis sendiri."}</p>}
     </>
   );
 }

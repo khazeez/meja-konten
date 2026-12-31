@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/Ikon";
 import { wajibMasuk } from "@/lib/auth";
+import { env } from "@/lib/env";
 import { buatKode, periksaPermintaan } from "@/lib/oauth";
 
 export const metadata = { title: "Izinkan akses" };
@@ -24,6 +25,7 @@ export default async function Izin({ searchParams }: { searchParams: Promise<Car
     const u = new URL(ulang.p.redirect_uri);
     if (f.get("izin") === "ya") u.searchParams.set("code", await buatKode(ulang.p));
     else u.searchParams.set("error", "access_denied");
+    u.searchParams.set("iss", env.publicUrl);
     if (ulang.p.state) u.searchParams.set("state", ulang.p.state);
     redirect(u.toString());
   }

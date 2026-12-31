@@ -2,6 +2,9 @@ import { tukarKode, tukarRefresh } from "@/lib/oauth";
 
 export async function POST(req: Request) {
   const f = new URLSearchParams(await req.text());
+  // Sebagian aplikasi mengirim client_id lewat header Basic, bukan di isi permintaan.
+  const basic = req.headers.get("authorization")?.match(/^Basic (.+)$/i)?.[1];
+  if (basic && !f.has("client_id")) f.set("client_id", Buffer.from(basic, "base64").toString().split(":")[0]);
   const a = (k: string) => f.get(k) ?? "";
   const jenis = a("grant_type");
   const hasil =

@@ -195,10 +195,10 @@ test("persetujuan ditolak bila draf berubah atau tidak layak", async () => {
   const id = await K.buatKonten({ topik: "x", sumber: "claude" }, [{ platform: "instagram", teks: "lama" }]);
   const d = (await K.ambilKonten(id))!.draf[0];
   await assert.rejects(K.simpanDraf(d.id, d.versi, { teks: "a", media: [] }, { jenis: "setujui", jadwal: null }), /foto atau video/);
-  await K.ubahOlehClaude(d.id, { teks: "baru" });
+  await K.ubahOlehAi(d.id, { teks: "baru" });
   await assert.rejects(K.simpanDraf(d.id, d.versi, { teks: "lama", media: [await media()] }, { jenis: "setujui", jadwal: null }), /berubah/);
   await K.simpanDraf(d.id, d.versi + 1, { teks: "ok", media: [await media()] }, { jenis: "setujui", jadwal: null });
-  await assert.rejects(K.ubahOlehClaude(d.id, { teks: "diam-diam" }), /berstatus draf/);
+  await assert.rejects(K.ubahOlehAi(d.id, { teks: "diam-diam" }), /berstatus draf/);
 });
 
 test("inbox: sinkron, rancangan, kirim, dan batas 24 jam", async () => {

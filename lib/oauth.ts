@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
+import { asistenDari, NAMA_ASISTEN, type Asisten } from "./asisten";
 import { q, tx, type Q } from "./db";
 import { env } from "./env";
 import { acak, hash } from "./rahasia";
 
-// Hanya Claude yang boleh mendaftar: callback aplikasi Claude, atau loopback untuk Claude Code.
-const CALLBACK_CLAUDE = new Set(["https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"]);
+/** Yang boleh mendaftar: Claude, ChatGPT, Gemini, dan aplikasi di komputer pengguna seperti Claude Code atau Gemini CLI. */
 export function redirectDiizinkan(uri: string): boolean {
-  if (CALLBACK_CLAUDE.has(uri)) return true;
+  if (asistenDari(uri)) return true;
   try {
     const u = new URL(uri);
     return u.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname) && !u.username && !u.hash;
@@ -28,7 +28,9 @@ export const metadataServer = () => ({
   grant_types_supported: ["authorization_code", "refresh_token"],
   code_challenge_methods_supported: ["S256"],
   token_endpoint_auth_methods_supported: ["none"],
-  scopes_supported: ["konten"],
+  // ChatGPT memakai izin offline_access untuk memperpanjang akses, dan iss untuk memastikan asal jawaban.
+  scopes_supported: ["konten", "offline_access"],
+  authorization_response_iss_parameter_supported: true,
 });
 
 export async function daftarKlien(nama: string, uris: string[]) {
@@ -46,11 +48,12 @@ export type Permintaan = { client_id: string; redirect_uri: string; code_challen
 /** Mengembalikan pesan kesalahan bila permintaan tidak sah. */
 export async function periksaPermintaan(p: Record<string, string | undefined>): Promise<{ nama: string; p: Permintaan } | string> {
   const [k] = await q<{ nama: string; redirect_uris: string[] }>("select nama, redirect_uris from oauth_klien where id = $1", [p.client_id ?? ""]);
-  if (!k) return "Aplikasi tidak dikenal. Hapus konektor di Claude, lalu tambahkan lagi.";
+  if (!k) return "Aplikasi tidak dikenal. Hapus konektornya di aplikasi AI, lalu tambahkan lagi.";
   if (!p.redirect_uri || !k.redirect_uris.includes(p.redirect_uri)) return "Alamat kembali tidak cocok.";
   if (p.response_type !== "code" || p.code_challenge_method !== "S256" || !/^[\w-]{43}$/.test(p.code_challenge ?? "")) return "Permintaan tidak lengkap.";
   if (p.resource && p.resource.replace(/\/$/, "") !== sumberMcp() && p.resource.replace(/\/$/, "") !== env.publicUrl) return "Tujuan akses tidak cocok.";
-  return { nama: k.nama, p: { client_id: p.client_id!, redirect_uri: p.redirect_uri, code_challenge: p.code_challenge!, state: p.state ?? "" } };
+  const a = asistenDari(p.redirect_uri);
+  return { nama: a ? NAMA_ASISTEN[a] : `${k.nama} di komputer ini`, p: { client_id: p.client_id!, redirect_uri: p.redirect_uri, code_challenge: p.code_challenge!, state: p.state ?? "" } };
 }
 
 export async function buatKode(p: Permintaan) {
@@ -59,12 +62,13 @@ export async function buatKode(p: Permintaan) {
   return kode;
 }
 
-async function terbitkanToken(q: Q, klien: string) {
-  const akses = acak(), refresh = acak();
+async function terbitkanToken(q: Q, klien: string, refreshLama?: string) {
+  const akses = acak(), refresh = refreshLama ?? acak();
   await q("delete from oauth_token where kedaluwarsa < now()");
-  await q(`insert into oauth_token values ($1,'akses',$3, now() + interval '1 hour'), ($2,'refresh',$3, now() + interval '60 days')`,
+  await q(`insert into oauth_token values ($1,'akses',$3, now() + interval '1 hour'), ($2,'refresh',$3, now() + interval '60 days')
+     on conflict (hash) do update set kedaluwarsa = excluded.kedaluwarsa`,
     [hash(akses), hash(refresh), klien]);
-  return { access_token: akses, token_type: "Bearer", expires_in: 3600, refresh_token: refresh, scope: "konten" };
+  return { access_token: akses, token_type: "Bearer", expires_in: 3600, refresh_token: refresh, scope: "konten offline_access" };
 }
 
 export const tukarKode = (f: { code: string; client_id: string; redirect_uri: string; code_verifier: string }) => tx(async (q) => {
@@ -77,6 +81,12 @@ export const tukarKode = (f: { code: string; client_id: string; redirect_uri: st
 });
 
 export const tukarRefresh = (token: string, klien: string) => tx(async (q) => {
+  const [k] = await q<{ redirect_uris: string[] }>("select redirect_uris from oauth_klien where id = $1", [klien]);
+  if (k?.redirect_uris.some((u) => asistenDari(u) === "gemini")) {
+    // Google mensyaratkan token perpanjangan yang sama terus dipakai, dengan masa berlaku yang diperpanjang.
+    const [sah] = await q("select 1 from oauth_token where hash = $1 and jenis = 'refresh' and klien_id = $2 and kedaluwarsa > now() for update", [hash(token), klien]);
+    return sah ? terbitkanToken(q, klien, token) : null;
+  }
   // Token lama tetap berlaku dua menit, untuk jawaban yang hilang di jalan.
   const [r] = await q(
     `update oauth_token set kedaluwarsa = least(kedaluwarsa, now() + interval '2 minutes')
@@ -84,10 +94,20 @@ export const tukarRefresh = (token: string, klien: string) => tx(async (q) => {
   return r ? terbitkanToken(q, klien) : null;
 });
 
-export async function aksesSah(header: string | null) {
+/** Asisten pemilik token, atau null bila aksesnya tidak sah. */
+export async function aksesDari(header: string | null): Promise<Asisten | null> {
   const t = header?.match(/^Bearer (.+)$/i)?.[1];
-  return !!t && (await q("select 1 from oauth_token where hash = $1 and jenis = 'akses' and kedaluwarsa > now()", [hash(t)])).length > 0;
+  if (!t) return null;
+  const [k] = await q<{ nama: string; redirect_uris: string[] }>(
+    `select k.nama, k.redirect_uris from oauth_token t join oauth_klien k on k.id = t.klien_id
+     where t.hash = $1 and t.jenis = 'akses' and t.kedaluwarsa > now()`, [hash(t)]);
+  return k ? asistenKlien(k) : null;
 }
-export const klienAktif = () => q<{ id: string; nama: string; dibuat_pada: Date }>(
-  "select * from oauth_klien k where exists (select 1 from oauth_token where klien_id = k.id and kedaluwarsa > now()) order by dibuat_pada desc");
+/** Aplikasi di komputer sendiri tidak punya alamat khas, jadi dikenali dari namanya. Hanya untuk label. */
+const asistenKlien = (k: { nama: string; redirect_uris: string[] }): Asisten =>
+  k.redirect_uris.map(asistenDari).find((a) => !!a) ?? (/claude/i.test(k.nama) ? "claude" : /gemini/i.test(k.nama) ? "gemini" : /chatgpt|codex/i.test(k.nama) ? "chatgpt" : "ai");
+
+export const klienAktif = async () => (await q<{ id: string; nama: string; redirect_uris: string[]; dibuat_pada: Date }>(
+  "select * from oauth_klien k where exists (select 1 from oauth_token where klien_id = k.id and kedaluwarsa > now()) order by dibuat_pada desc",
+)).map((k) => ({ id: k.id, asisten: asistenKlien(k), nama: k.redirect_uris.some(asistenDari) ? NAMA_ASISTEN[asistenKlien(k)] : k.nama, dibuat_pada: k.dibuat_pada }));
 export const cabutKlien = (id: string) => q("delete from oauth_klien where id = $1", [id]);

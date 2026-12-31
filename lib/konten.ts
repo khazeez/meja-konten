@@ -1,3 +1,4 @@
+import type { Asisten } from "./asisten";
 import { q, tx, type Q } from "./db";
 import { Galat } from "./galat";
 import { kataTerlarangDalam, NAMA, periksa, type MediaRingkas, type Platform, type Status } from "./platform";
@@ -11,7 +12,7 @@ export type Draf = {
   container_pada: Date | null; kirim_mulai: Date | null; remote_id: string | null; permalink: string | null;
   terbit_pada: Date | null; diubah_pada: Date; topik: string; media: MediaRingkas[];
 };
-export type Konten = { id: string; topik: string; tujuan: string; catatan: string; sumber: string; dibuat_pada: Date };
+export type Konten = { id: string; topik: string; tujuan: string; catatan: string; sumber: Asisten | "manual"; dibuat_pada: Date };
 
 export const PILIH_DRAF = `select d.*, k.topik,
   coalesce((select json_agg(json_build_object('id', m.id, 'berkas', m.berkas, 'berkas_ig', m.berkas_ig,
@@ -29,7 +30,7 @@ export const simpanBrand = (b: Brand) => q(
   [b.nama, b.gaya_bahasa, b.audiens, b.kata_terlarang, b.contoh_caption, b.catatan]);
 
 export async function buatKonten(
-  k: { topik: string; tujuan?: string; catatan?: string; sumber: "claude" | "manual" },
+  k: { topik: string; tujuan?: string; catatan?: string; sumber: Asisten | "manual" },
   draf: { platform: Platform; teks: string; pembuka_lain?: string[]; usulan_jadwal?: Date | null }[],
 ): Promise<string> {
   if (!k.topik.trim()) throw new Galat("Topik masih kosong.");
@@ -102,10 +103,10 @@ async function terapkan(q: Q, d: Draf, u: Ubahan) {
     [d.id, u.teks ?? null, u.pembuka_lain ?? null, u.usulan_jadwal !== undefined, u.usulan_jadwal ?? null]);
 }
 
-/** Perubahan dari Claude: hanya untuk yang belum disetujui. */
-export const ubahOlehClaude = (id: string, u: Ubahan) => tx(async (q) => {
+/** Perubahan dari asisten AI: hanya untuk yang belum disetujui. */
+export const ubahOlehAi = (id: string, u: Ubahan) => tx(async (q) => {
   const d = await kunci(q, id, null);
-  if (d.status !== "draf") throw new Galat("Hanya konten berstatus draf yang bisa diubah dari Claude. Minta pengguna mengembalikannya ke draf dulu.");
+  if (d.status !== "draf") throw new Galat("Hanya konten berstatus draf yang bisa diubah oleh AI. Minta pengguna mengembalikannya ke draf dulu.");
   await terapkan(q, d, u);
 });
 

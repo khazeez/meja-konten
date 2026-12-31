@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { daftarKlien, redirectDiizinkan } from "@/lib/oauth";
 
-const Isi = z.object({ client_name: z.string().default("Claude"), redirect_uris: z.array(z.string().max(500)).min(1).max(5) });
+const Isi = z.object({ client_name: z.string().default("Aplikasi AI"), redirect_uris: z.array(z.string().max(500)).min(1).max(12) });
 
 export async function POST(req: Request) {
   const isi = Isi.safeParse(await req.json().catch(() => null));

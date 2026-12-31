@@ -39,8 +39,8 @@ export default async function Beranda() {
   const topik = perTopik([...gagal, ...draf.filter((d) => !gagal.some((g) => g.konten_id === d.konten_id))]);
   const akunMasalah = akun.filter((a) => a.kesalahan || (a.kedaluwarsa && a.kedaluwarsa.getTime() - kini.getTime() < 7 * 86_400_000));
   const siap = [
-    { ok: !!(brand.gaya_bahasa || brand.contoh_caption.length), g: "pena", w: "jingga", judul: "Ceritakan brand kamu", isi: "Supaya tulisan Claude mirip gayamu.", href: "/pengaturan" },
-    { ok: klien.length > 0, g: "pesan", w: "ungu", judul: "Sambungkan Claude", isi: "Kirim topik di chat, drafnya muncul di sini.", href: "/pengaturan?bagian=claude" },
+    { ok: !!(brand.gaya_bahasa || brand.contoh_caption.length), g: "pena", w: "jingga", judul: "Ceritakan brand kamu", isi: "Supaya tulisan AI mirip gayamu.", href: "/pengaturan" },
+    { ok: klien.length > 0, g: "pesan", w: "ungu", judul: "Sambungkan AI", isi: "Claude, ChatGPT, atau Gemini menulis drafnya.", href: "/pengaturan?bagian=ai" },
     { ok: akun.length > 0, g: "tautan", w: "biru", judul: "Sambungkan akun", isi: "Supaya konten terbit sendiri sesuai jadwal.", href: "/pengaturan?bagian=akun" },
   ] as const;
   const beres = siap.filter((s) => s.ok).length;
@@ -111,7 +111,7 @@ export default async function Beranda() {
         ) : (
           <div className="kosong">
             <p><strong>Semua beres.</strong></p>
-            <p>{klien.length ? "Punya ide baru? Kirim satu topik ke Claude, dan drafnya muncul di sini." : "Punya ide baru? Tulis konten pertamamu."}</p>
+            <p>{klien.length ? "Punya ide baru? Kirim satu topik ke AI, dan drafnya muncul di sini." : "Punya ide baru? Tulis konten pertamamu."}</p>
           </div>
         )}
       </section>

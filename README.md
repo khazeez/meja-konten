@@ -1,6 +1,6 @@
 # Meja Konten
 
-Satu topik di chat Claude menjadi draf untuk Instagram, Halaman Facebook, dan Threads. Kamu menyetujui, lalu konten terbit otomatis sesuai jadwal.
+Satu topik di chat Claude, ChatGPT, atau Gemini menjadi draf untuk Instagram, Halaman Facebook, dan Threads. Kamu menyetujui, lalu konten terbit otomatis sesuai jadwal.
 
 ## Menjalankan di komputer sendiri
 
@@ -54,14 +54,16 @@ Claude dan Meta harus bisa menjangkau aplikasi lewat HTTPS, jadi perlu server da
 
 Foto dan video tersimpan di server, kecuali `SUPABASE_SECRET_KEY` diisi. Cadangkan `.env`, database, dan volume `media`. Jika `ENCRYPTION_KEY` hilang, semua akun harus disambungkan ulang.
 
-## Menyambungkan Claude
+## Menyambungkan asisten AI
 
 1. Isi **Pengaturan > Brand**, termasuk 5–10 contoh caption.
-2. Di Claude, tambahkan konektor buatan sendiri dengan alamat `https://konten.domainmu.com/mcp`.
+2. Buka **Pengaturan > Asisten AI**, salin alamatnya (`https://alamat-aplikasi/mcp`), lalu ikuti langkah untuk Claude, ChatGPT, atau Gemini.
 3. Masuk dengan password aplikasi, lalu pilih **Izinkan**.
 4. Coba: "Buatkan konten tentang menu baru kami, es kopi pandan 22 ribu, untuk semua platform."
 
-Claude hanya bisa membuat draf, mengusulkan jadwal, dan menyiapkan balasan. Tidak ada alat untuk menyetujui atau menerbitkan.
+ChatGPT membatasi konektor buatan sendiri menurut paket, dan Gemini membukanya bertahap menurut akun dan wilayah.
+
+Asisten hanya bisa membuat draf, mengusulkan jadwal, dan menyiapkan balasan. Tidak ada alat untuk menyetujui atau menerbitkan.
 
 ## Menyambungkan akun Meta
 
@@ -91,7 +93,7 @@ Tes memakai server Meta tiruan dan PostgreSQL lokal, jangan proyek Supabase. Dat
 | `lib/konten.ts` | Aturan draf, persetujuan, dan jadwal |
 | `lib/terbit.ts` | Penerbitan dan pencegahan posting ganda |
 | `lib/meta/` | Koneksi per platform |
-| `lib/mcp.ts` | Alat yang tersedia untuk Claude |
+| `lib/mcp.ts` | Alat yang tersedia untuk asisten AI |
 | `lib/gudang.ts` | Penyimpanan media: Supabase Storage atau disk |
 | `lib/putaran.ts` | Penjadwal untuk Vercel, dipanggil cron |
 | `worker/` | Penjadwal yang selalu menyala, untuk server sendiri |

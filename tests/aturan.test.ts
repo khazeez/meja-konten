@@ -34,7 +34,7 @@ test("kata terlarang dicocokkan utuh", () => {
   assert.deepEqual(kataTerlarangDalam("pemurah hati", ["murah"]), []);
   assert.deepEqual(kataTerlarangDalam("100% asli", ["100%"]), ["100%"]);
 });
-test("redirect OAuth hanya untuk Claude", () => {
-  for (const u of ["https://claude.ai/api/mcp/auth_callback", "http://localhost:3118/callback", "http://127.0.0.1:9/cb"]) assert.ok(redirectDiizinkan(u), u);
-  for (const u of ["https://jahat.test/cb", "https://claude.ai.jahat.test/api/mcp/auth_callback", "http://localhost@jahat.test/", "javascript:1"]) assert.ok(!redirectDiizinkan(u), u);
+test("redirect OAuth hanya untuk asisten yang dikenal", () => {
+  for (const u of ["https://chatgpt.com/connector_platform_oauth_redirect", "https://chatgpt.com/connector/oauth/abc_12-X", "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-1-contoh_io", "https://oauth-redirect-sandbox.googleusercontent.com/a/x", "https://claude.ai/api/mcp/auth_callback", "http://localhost:3118/callback", "http://127.0.0.1:9/cb"]) assert.ok(redirectDiizinkan(u), u);
+  for (const u of ["https://chatgpt.com/connector/oauth/../../x", "https://chatgpt.com/share/x", "https://chatgpt.com/connector/oauth/a?b=c", "https://x.googleusercontent.com/r/a", "https://oauth-redirect.googleusercontent.com.jahat.test/r/a", "https://oauth-redirect.googleusercontent.com/r/a/b", "https://jahat.test/cb", "https://claude.ai.jahat.test/api/mcp/auth_callback", "http://localhost@jahat.test/", "javascript:1"]) assert.ok(!redirectDiizinkan(u), u);
 });

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { aksiBrand, aksiCabut, aksiHapusAplikasi, aksiKeluar, aksiPutus } from "@/app/aksi";
 import { Form, Salin, TombolYakin } from "@/components/Form";
-import { IkonPlatform } from "@/components/Ikon";
+import { IkonPlatform, Lambang } from "@/components/Ikon";
 import { ContohCaption, FormAplikasi, FormToken } from "@/components/Pengaturan";
 import { aplikasiMeta, semuaAkun } from "@/lib/akun";
+import { NAMA_ASISTEN } from "@/lib/asisten";
 import { wajibMasuk } from "@/lib/auth";
 import { publikHttps } from "@/lib/env";
 import { ambilBrand } from "@/lib/konten";
@@ -18,7 +19,23 @@ const IZIN: Record<Platform, string> = {
   threads: "Izin: threads_basic dan threads_content_publish.",
 };
 
-const BAGIAN = { brand: "Brand", claude: "Claude", akun: "Akun" };
+const MASUK = "Masuk dengan password aplikasi ini, lalu pilih Izinkan.";
+const PANDUAN = [
+  { id: "claude", w: "jingga", ket: "Web, HP, desktop, dan Claude Code", langkah: [
+    "Di Claude, buka pengaturan konektor.", "Tambahkan konektor buatan sendiri, lalu tempel alamat di atas.", MASUK,
+  ], catatan: "" },
+  { id: "chatgpt", w: "ungu", ket: "Ditambahkan lewat web", langkah: [
+    <>Buka <a href="https://chatgpt.com/plugins" target="_blank" rel="noreferrer">chatgpt.com/plugins</a>, klik tanda plus, lalu pilih Add custom MCP server.</>,
+    "Beri nama Meja Konten, tempel alamat di atas, dan pilih OAuth.", "Setujui peringatannya, lalu pilih Create as a plugin.", MASUK,
+    "Di chat baru, ketik @ lalu pilih Meja Konten.",
+  ], catatan: "OpenAI membuka fitur ini untuk paket Business, Enterprise, dan Edu. Di paket lain, menunya bisa tidak muncul atau hanya bisa membaca." },
+  { id: "gemini", w: "biru", ket: "Aplikasi Gemini dan Gemini CLI", langkah: [
+    <>Buka <a href="https://gemini.google.com/customize/connectors" target="_blank" rel="noreferrer">pengaturan konektor Gemini</a> di web, lalu pilih + Custom.</>,
+    "Tempel alamat di atas, pilih Next, centang peringatannya, lalu Connect.", MASUK, "Di chat, ketik @ lalu pilih Meja Konten.",
+  ], catatan: <>Google membuka fitur ini bertahap, jadi menunya bisa belum ada di akunmu. Alternatifnya Gemini CLI: jalankan <code>gemini mcp add --transport http meja-konten {"<alamat>"}</code>, lalu ketik <code>/mcp auth meja-konten</code>.</> },
+] as const;
+
+const BAGIAN = { brand: "Brand", ai: "Asisten AI", akun: "Akun" };
 
 export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ bagian?: string }> }) {
   await wajibMasuk();
@@ -32,7 +49,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         {Object.entries(BAGIAN).map(([k, n]) => <Link key={k} href={`/pengaturan?bagian=${k}`} aria-current={k === bagian ? "page" : undefined}>{n}</Link>)}
       </nav>
       {bagian === "brand" && <section className="lembar">
-        <div><h2>Ceritakan brand kamu</h2><p className="redup">Claude membaca ini sebelum menulis.</p></div>
+        <div><h2>Ceritakan brand kamu</h2><p className="redup">Asisten AI membaca ini sebelum menulis.</p></div>
         <Form aksi={aksiBrand}>
           <div className="tumpuk">
             <div><label htmlFor="nama">Nama brand</label><input id="nama" name="nama" defaultValue={b.nama} /></div>
@@ -46,23 +63,47 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         </Form>
       </section>}
 
-      {bagian === "claude" && <section className="lembar">
-        <div><h2>Sambungkan Claude</h2><p className="redup">Setelah tersambung, cukup kirim topik di chat Claude.</p></div>
-        <ol className="langkah">
-          <li>Salin alamat di bawah.</li>
-          <li>Di Claude, buka pengaturan konektor, lalu tambahkan konektor buatan sendiri dengan alamat itu.</li>
-          <li>Masuk dengan password aplikasi ini, lalu pilih Izinkan.</li>
-        </ol>
-        <div className="baris"><code className="alamat">{sumberMcp()}</code><Salin teks={sumberMcp()} label="Salin alamat" /></div>
-        {!publikHttps() && <p className="peringatan">Alamat ini belum publik, jadi Claude di web dan HP belum bisa menjangkaunya. Isi PUBLIC_URL dengan alamat HTTPS server.</p>}
-        {klien.map((k) => (
-          <Form key={k.id} aksi={aksiCabut} className="antara">
-            <span>{k.nama}, tersambung {lengkapWib(k.dibuat_pada)}</span>
-            <input type="hidden" name="id" value={k.id} />
-            <TombolYakin label="Cabut" tanya="Cabut akses?" ya="Ya, cabut" value="cabut" />
-          </Form>
-        ))}
-      </section>}
+      {bagian === "ai" && <>
+        <section className="lembar">
+          <div><h2>Sambungkan asisten AI</h2><p className="redup">Alamat ini sama untuk Claude, ChatGPT, dan Gemini.</p></div>
+          <div className="baris"><code className="alamat">{sumberMcp()}</code><Salin teks={sumberMcp()} label="Salin alamat" /></div>
+          {!publikHttps() && <p className="peringatan">Alamat ini belum publik, jadi belum bisa dijangkau asisten AI di web dan HP. Deploy aplikasinya dulu.</p>}
+        </section>
+        <ul className="daftar">
+          {PANDUAN.map((g) => {
+            const ada = klien.filter((k) => k.asisten === g.id);
+            return (
+              <li key={g.id} className="akun-baris">
+                <div className="akun-atas">
+                  <Lambang g="pesan" w={g.w} />
+                  <div><strong>{NAMA_ASISTEN[g.id]}</strong><span className="redup kecil">{g.ket}</span></div>
+                  {ada.length > 0 && <span className="status terbit">Tersambung</span>}
+                </div>
+                <details><summary>Cara menyambungkan</summary>
+                  <div className="tumpuk rapat">
+                    <ol className="langkah">{g.langkah.map((l, n) => <li key={n}><span>{l}</span></li>)}</ol>
+                    {g.catatan && <p className="redup kecil">{g.catatan}</p>}
+                  </div>
+                </details>
+              </li>
+            );
+          })}
+        </ul>
+        {klien.length > 0 && <section>
+          <h2>Yang tersambung</h2>
+          <ul className="daftar">{klien.map((k) => (
+            <li key={k.id} className="tugas">
+              <Form aksi={aksiCabut}>
+                <div className="antara">
+                  <div><strong>{k.nama}</strong><p className="redup kecil">Sejak {lengkapWib(k.dibuat_pada)}</p></div>
+                  <input type="hidden" name="id" value={k.id} />
+                  <TombolYakin label="Cabut" nama={`Cabut akses ${k.nama}`} tanya="Cabut akses?" ya="Ya, cabut" value="cabut" />
+                </div>
+              </Form>
+            </li>
+          ))}</ul>
+        </section>}
+      </>}
 
       {bagian === "akun" && <section>
         <div><h2>Akun media sosial</h2><p className="redup">Token dibuat di Meta for Developers. Setelah disimpan, token dienkripsi dan tidak ditampilkan lagi.</p></div>

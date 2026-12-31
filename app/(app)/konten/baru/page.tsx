@@ -14,7 +14,7 @@ export default async function Baru({ searchParams }: { searchParams: Promise<{ t
     <div className="kolom">
       <header>
         <h1>Mau posting tentang apa?</h1>
-        <p className="redup">Mau dibuatkan AI? Kirim topiknya ke Claude, dan drafnya muncul di Beranda.</p>
+        <p className="redup">Mau dibuatkan AI? Kirim topiknya ke Claude, ChatGPT, atau Gemini, dan drafnya muncul di Beranda.</p>
         {tanggal && <p className="sukses">Untuk {formatTanggal(tanggal, { weekday: "long", day: "numeric", month: "long" })}</p>}
       </header>
       <Form aksi={aksiKontenBaru}>

@@ -6,6 +6,7 @@ import { Form, TombolYakin } from "@/components/Form";
 import { HapusKonten } from "@/components/Kartu";
 import { PapanDraf } from "@/components/PapanDraf";
 import { Segarkan } from "@/components/Segarkan";
+import { NAMA_ASISTEN } from "@/lib/asisten";
 import { semuaAkun } from "@/lib/akun";
 import { wajibMasuk } from "@/lib/auth";
 import { ambilBrand, ambilKonten, riwayatDraf, uuidSah, type Draf } from "@/lib/konten";
@@ -31,7 +32,7 @@ export default async function Detail({ params, searchParams }: { params: Promise
       <header className="kepala">
         <Link href="/konten" className="kembali">← Konten</Link>
         <div><h1>{konten.topik}</h1>
-        <p className="redup">{konten.sumber === "claude" ? "Dibuat Claude" : "Ditulis manual"}, {lengkapWib(konten.dibuat_pada)}</p>
+        <p className="redup">{konten.sumber === "manual" ? "Ditulis manual" : `Dibuat ${NAMA_ASISTEN[konten.sumber]}`}, {lengkapWib(konten.dibuat_pada)}</p>
         </div>
         <HapusKonten id={id} topik={konten.topik} terbit={draf.some((d) => d.status === "terbit")} />
       </header>

@@ -49,7 +49,7 @@ export function ContohCaption({ awal }: { awal: string[] }) {
   return (
     <div className="tumpuk rapat">
       <span className="label">Contoh caption</span>
-      <p className="redup kecil">Tempel 5–10 caption yang kamu suka. Claude akan meniru gayanya.</p>
+      <p className="redup kecil">Tempel 5–10 caption yang kamu suka. AI akan meniru gayanya.</p>
       {isi.map((c, i) => (
         <div key={c.k}>
           <textarea name="contoh" rows={3} defaultValue={c.t} aria-label={`Contoh caption ${i + 1}`} />

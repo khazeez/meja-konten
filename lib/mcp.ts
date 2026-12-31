@@ -1,9 +1,10 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import type { Asisten } from "./asisten";
 import { env } from "./env";
 import { Galat } from "./galat";
 import { ambilPercakapan, bisaDibalas, daftarPercakapan, siapkanBalasan } from "./inbox";
-import { ambilBrand, ambilKonten, buatKonten, cekKataTerlarang, daftarDraf, ubahOlehClaude, type Draf } from "./konten";
+import { ambilBrand, ambilKonten, buatKonten, cekKataTerlarang, daftarDraf, ubahOlehAi, type Draf } from "./konten";
 import { daftarMedia } from "./media";
 import { BATAS_TEKS, hitungKarakter, periksa, PLATFORM, type Status } from "./platform";
 import { dariWib, keInputWib } from "./waktu";
@@ -45,10 +46,10 @@ async function jawab(fn: () => Promise<unknown>) {
     return { isError: true, content: [{ type: "text" as const, text: e instanceof Galat ? e.message : "Terjadi kesalahan di server." }] };
   }
 }
-const BACA = { readOnlyHint: true, openWorldHint: false };
+const BACA = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 const TULIS = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 
-export function buatServerMcp() {
+export function buatServerMcp(asisten: Asisten) {
   const s = new McpServer({ name: "platform-konten", version: "0.1.0" }, { instructions: PETUNJUK });
 
   s.registerTool("ambil_profil_brand", {
@@ -61,7 +62,7 @@ export function buatServerMcp() {
 
   s.registerTool("buat_konten", {
     title: "Simpan draf konten", annotations: TULIS,
-    description: "Menyimpan satu topik sebagai draf, satu versi per platform. Teks sudah lengkap: pembuka, isi, ajakan, dan hashtag. Batas karakter: Instagram 2200 (maks 30 hashtag), Threads 500.",
+    description: "Panggil ambil_profil_brand dulu. Menyimpan satu topik sebagai draf, satu versi per platform. Fakta dan harga hanya dari pengguna, jangan mengarang. Teks sudah lengkap: pembuka, isi, ajakan, dan hashtag. Batas karakter: Instagram 2200 (maks 30 hashtag), Threads 500.",
     inputSchema: {
       topik: z.string().min(1).max(200),
       tujuan: z.string().max(500).optional(),
@@ -76,7 +77,7 @@ export function buatServerMcp() {
       if (n > BATAS_TEKS[d.platform]) throw new Galat(`Teks ${d.platform} ${n} karakter, maksimal ${BATAS_TEKS[d.platform]}. Persingkat lalu simpan lagi.`);
     }
     await cekKataTerlarang(a.draf.flatMap((d) => [d.teks, ...(d.pembuka_lain ?? [])]));
-    const id = await buatKonten({ ...a, sumber: "claude" }, a.draf.map((d) => ({ ...d, usulan_jadwal: jadwal(d.usulan_jadwal) })));
+    const id = await buatKonten({ ...a, sumber: asisten }, a.draf.map((d) => ({ ...d, usulan_jadwal: jadwal(d.usulan_jadwal) })));
     const { draf } = (await ambilKonten(id))!;
     return { tautan: tautan(id), draf: draf.map(ringkas) };
   }));
@@ -107,7 +108,7 @@ export function buatServerMcp() {
     },
   }, (a) => jawab(async () => {
     await cekKataTerlarang([a.teks ?? "", ...(a.pembuka_lain ?? [])]);
-    await ubahOlehClaude(a.draf_id, { teks: a.teks, pembuka_lain: a.pembuka_lain, media: a.media_id, usulan_jadwal: jadwal(a.usulan_jadwal) });
+    await ubahOlehAi(a.draf_id, { teks: a.teks, pembuka_lain: a.pembuka_lain, media: a.media_id, usulan_jadwal: jadwal(a.usulan_jadwal) });
     return "Draf diperbarui.";
   }));
 
@@ -134,7 +135,7 @@ export function buatServerMcp() {
 
   s.registerTool("siapkan_balasan", {
     title: "Siapkan balasan DM", annotations: { ...TULIS, destructiveHint: true },
-    description: "Menyimpan rancangan balasan, menggantikan rancangan sebelumnya. Balasan tidak terkirim sampai pengguna menyetujuinya di Inbox.",
+    description: "Menyimpan rancangan balasan, menggantikan rancangan sebelumnya. Balasan tidak terkirim sampai pengguna menyetujuinya di halaman Pesan.",
     inputSchema: { percakapan_id: z.string(), teks: z.string().min(1).max(1000) },
   }, (a) => jawab(async () => {
     await siapkanBalasan(a.percakapan_id, a.teks);
