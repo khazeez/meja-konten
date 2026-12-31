@@ -1,20 +1,18 @@
 import type { Asisten } from "./asisten";
+import { ambilBrand } from "./brand";
 import { q, tx, type Q } from "./db";
 import { Galat } from "./galat";
 import { kataTerlarangDalam, NAMA, periksa, type MediaRingkas, type Platform, type Status } from "./platform";
 
-export type Brand = {
-  nama: string; gaya_bahasa: string; audiens: string; kata_terlarang: string[]; contoh_caption: string[]; catatan: string;
-};
 export type Draf = {
-  id: string; konten_id: string; platform: Platform; teks: string; pembuka_lain: string[]; status: Status; versi: number;
+  id: string; konten_id: string; brand_id: number; platform: Platform; teks: string; pembuka_lain: string[]; status: Status; versi: number;
   usulan_jadwal: Date | null; jadwal: Date | null; kesalahan: string | null; percobaan: number; container_id: string | null;
   container_pada: Date | null; kirim_mulai: Date | null; remote_id: string | null; permalink: string | null;
   terbit_pada: Date | null; diubah_pada: Date; topik: string; media: MediaRingkas[];
 };
-export type Konten = { id: string; topik: string; tujuan: string; catatan: string; sumber: Asisten | "manual"; dibuat_pada: Date };
+export type Konten = { id: string; brand_id: number; topik: string; tujuan: string; catatan: string; sumber: Asisten | "manual"; dibuat_pada: Date };
 
-export const PILIH_DRAF = `select d.*, k.topik,
+export const PILIH_DRAF = `select d.*, k.topik, k.brand_id,
   coalesce((select json_agg(json_build_object('id', m.id, 'berkas', m.berkas, 'berkas_ig', m.berkas_ig,
     'nama_asli', m.nama_asli, 'jenis', m.jenis) order by dm.urutan)
     from draf_media dm join media m on m.id = dm.media_id where dm.draf_id = d.id), '[]') media
@@ -24,22 +22,18 @@ const URUT = "array_position(array['instagram','facebook','threads'], d.platform
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export const uuidSah = (s: unknown): s is string => typeof s === "string" && UUID.test(s);
 
-export const ambilBrand = async () => (await q<Brand>("select * from brand where id = 1"))[0];
-export const simpanBrand = (b: Brand) => q(
-  `update brand set nama = $1, gaya_bahasa = $2, audiens = $3, kata_terlarang = $4, contoh_caption = $5, catatan = $6 where id = 1`,
-  [b.nama, b.gaya_bahasa, b.audiens, b.kata_terlarang, b.contoh_caption, b.catatan]);
-
 export async function buatKonten(
-  k: { topik: string; tujuan?: string; catatan?: string; sumber: Asisten | "manual" },
+  k: { brand_id: number; topik: string; tujuan?: string; catatan?: string; sumber: Asisten | "manual" },
   draf: { platform: Platform; teks: string; pembuka_lain?: string[]; usulan_jadwal?: Date | null }[],
 ): Promise<string> {
   if (!k.topik.trim()) throw new Galat("Topik masih kosong.");
   if (draf.length === 0) throw new Galat("Pilih minimal satu platform.");
   if (new Set(draf.map((d) => d.platform)).size !== draf.length) throw new Galat("Satu platform hanya boleh punya satu draf per konten.");
+  await ambilBrand(k.brand_id);
   return tx(async (q) => {
     const [{ id }] = await q<{ id: string }>(
-      "insert into konten (topik, tujuan, catatan, sumber) values ($1,$2,$3,$4) returning id",
-      [k.topik.trim(), k.tujuan ?? "", k.catatan ?? "", k.sumber]);
+      "insert into konten (brand_id, topik, tujuan, catatan, sumber) values ($1,$2,$3,$4,$5) returning id",
+      [k.brand_id, k.topik.trim(), k.tujuan ?? "", k.catatan ?? "", k.sumber]);
     for (const d of draf) {
       await q("insert into draf (konten_id, platform, teks, pembuka_lain, usulan_jadwal) values ($1,$2,$3,$4,$5)",
         [id, d.platform, d.teks, d.pembuka_lain ?? [], d.usulan_jadwal ?? null]);
@@ -57,13 +51,13 @@ export async function ambilKonten(id: string): Promise<{ konten: Konten; draf: D
   return konten ? { konten, draf } : null;
 }
 
-export const daftarDraf = (status: Status[] | null, limit = 150) => q<Draf>(
-  `${PILIH_DRAF} where ($1::text[] is null or d.status = any($1)) order by k.dibuat_pada desc, k.id, ${URUT} limit $2`, [status, limit]);
+export const daftarDraf = (brandId: number, status: Status[] | null, limit = 150) => q<Draf>(
+  `${PILIH_DRAF} where k.brand_id = $1 and ($2::text[] is null or d.status = any($2)) order by k.dibuat_pada desc, k.id, ${URUT} limit $3`, [brandId, status, limit]);
 
 /** Draf pada kalender: yang sudah terbit memakai waktu terbit, sisanya memakai jadwal. */
-export const drafAntara = (dari: Date, sampai: Date) => q<Draf>(
-  `${PILIH_DRAF} where coalesce(d.terbit_pada, d.jadwal) >= $1 and coalesce(d.terbit_pada, d.jadwal) < $2
-   order by coalesce(d.terbit_pada, d.jadwal)`, [dari, sampai]);
+export const drafAntara = (brandId: number, dari: Date, sampai: Date) => q<Draf>(
+  `${PILIH_DRAF} where k.brand_id = $1 and coalesce(d.terbit_pada, d.jadwal) >= $2 and coalesce(d.terbit_pada, d.jadwal) < $3
+   order by coalesce(d.terbit_pada, d.jadwal)`, [brandId, dari, sampai]);
 
 export const riwayatDraf = (kontenId: string) => q<{ draf_id: string; kejadian: string; waktu: Date }>(
   "select r.* from riwayat r join draf d on d.id = r.draf_id where d.konten_id = $1 order by r.waktu desc, r.id desc", [kontenId]);
@@ -91,8 +85,8 @@ type Ubahan = { teks?: string; media?: string[]; pembuka_lain?: string[]; usulan
 async function terapkan(q: Q, d: Draf, u: Ubahan) {
   if (u.media) {
     if (!u.media.every(uuidSah) || new Set(u.media).size !== u.media.length) throw new Galat("Daftar media tidak valid.");
-    const ada = await q("select id from media where id = any($1::uuid[])", [u.media]);
-    if (ada.length !== u.media.length) throw new Galat("Ada media yang sudah dihapus.");
+    const ada = await q("select id from media where id = any($1::uuid[]) and brand_id = $2", [u.media, d.brand_id]);
+    if (ada.length !== u.media.length) throw new Galat("Ada media yang sudah dihapus atau milik brand lain.");
     await q("delete from draf_media where draf_id = $1", [d.id]);
     await q("insert into draf_media select $1, x.id, x.n from unnest($2::uuid[]) with ordinality x(id, n)", [d.id, u.media]);
   }
@@ -101,6 +95,12 @@ async function terapkan(q: Q, d: Draf, u: Ubahan) {
        usulan_jadwal = case when $4 then $5 else usulan_jadwal end,
        versi = versi + 1, container_id = null, container_pada = null, diubah_pada = now() where id = $1`,
     [d.id, u.teks ?? null, u.pembuka_lain ?? null, u.usulan_jadwal !== undefined, u.usulan_jadwal ?? null]);
+}
+
+export async function brandDraf(id: string): Promise<number> {
+  const [d] = uuidSah(id) ? await q<{ brand_id: number }>("select k.brand_id from draf d join konten k on k.id = d.konten_id where d.id = $1", [id]) : [];
+  if (!d) throw new Galat("Draf tidak ditemukan.");
+  return d.brand_id;
 }
 
 /** Perubahan dari asisten AI: hanya untuk yang belum disetujui. */
@@ -201,8 +201,8 @@ export const hapusKonten = (id: string) => tx(async (q) => {
   await q("delete from konten where id = $1", [id]);
 });
 
-export async function cekKataTerlarang(teks: string[]) {
-  const { kata_terlarang } = await ambilBrand();
+export async function cekKataTerlarang(brandId: number, teks: string[]) {
+  const { kata_terlarang } = await ambilBrand(brandId);
   const kena = [...new Set(teks.flatMap((t) => kataTerlarangDalam(t, kata_terlarang)))];
   if (kena.length) throw new Galat(`Teks memuat kata terlarang: ${kena.join(", ")}. Tulis ulang tanpa kata itu.`);
 }

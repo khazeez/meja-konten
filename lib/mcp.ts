@@ -1,16 +1,18 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Asisten } from "./asisten";
+import { ambilBrand, daftarBrand } from "./brand";
 import { env } from "./env";
 import { Galat } from "./galat";
 import { ambilPercakapan, bisaDibalas, daftarPercakapan, siapkanBalasan } from "./inbox";
-import { ambilBrand, ambilKonten, buatKonten, cekKataTerlarang, daftarDraf, ubahOlehAi, type Draf } from "./konten";
+import { ambilKonten, brandDraf, buatKonten, cekKataTerlarang, daftarDraf, ubahOlehAi, type Draf } from "./konten";
 import { daftarMedia } from "./media";
 import { BATAS_TEKS, hitungKarakter, periksa, PLATFORM, type Status } from "./platform";
 import { dariWib, keInputWib } from "./waktu";
 
-const PETUNJUK = `Platform ini menyimpan draf konten Instagram, Halaman Facebook, dan Threads milik satu orang.
+const PETUNJUK = `Platform ini menyimpan draf konten Instagram, Halaman Facebook, dan Threads milik satu orang, yang bisa mengelola beberapa brand.
 Cara kerja:
+0. Panggil daftar_brand. Bila ada lebih dari satu dan pengguna belum menyebut yang mana, tanyakan; jangan menebak. Pakai brand_id yang sama sampai selesai, dan jangan mencampur gaya atau fakta antar brand.
 1. Panggil ambil_profil_brand sebelum menulis, lalu ikuti gaya bahasa, audiens, contoh caption, dan kata terlarangnya.
 2. Tulis versi yang benar-benar berbeda untuk tiap platform, bukan salinan. Variasikan pembuka antar konten.
 3. Fakta, angka, harga, dan klaim hanya boleh berasal dari brief pengguna. Jika kurang, tanyakan; jangan mengarang.
@@ -22,6 +24,20 @@ Semua jam memakai WIB.`;
 const zPlatform = z.enum(PLATFORM);
 const zJadwal = z.string().describe("Tanggal dan jam WIB, format YYYY-MM-DDTHH:mm");
 const zPembuka = z.array(z.string().max(500)).max(5).describe("Alternatif kalimat pembuka yang bisa dipilih pengguna");
+
+const zBrand = z.number().int().optional().describe("Dari daftar_brand. Wajib bila ada lebih dari satu brand.");
+
+/** Brand yang dimaksud. Bila ada beberapa dan tidak disebut, AI harus bertanya, bukan menebak. */
+async function pilih(id?: number) {
+  const semua = await daftarBrand();
+  const ada = semua.map((b) => `${b.id} = ${b.nama}`).join(", ");
+  if (id === undefined && semua.length === 1) return semua[0];
+  if (id === undefined) throw new Galat(`Ada beberapa brand: ${ada}. Tanyakan pengguna untuk brand mana, lalu isi brand_id.`);
+  const b = semua.find((x) => x.id === id);
+  if (!b) throw new Galat(`Brand ${id} tidak ada. Pilihannya: ${ada}.`);
+  return b;
+}
+const namaBrand = async (id: number) => (await pilih(id)).nama;
 
 function jadwal(s?: string) {
   if (!s) return undefined;
@@ -52,18 +68,24 @@ const TULIS = { readOnlyHint: false, destructiveHint: false, openWorldHint: fals
 export function buatServerMcp(asisten: Asisten) {
   const s = new McpServer({ name: "platform-konten", version: "0.1.0" }, { instructions: PETUNJUK });
 
+  s.registerTool("daftar_brand", {
+    title: "Lihat daftar brand", annotations: BACA, description: "Semua brand atau proyek milik pengguna beserta brand_id-nya.",
+  }, () => jawab(async () => (await daftarBrand()).map((b) => ({ brand_id: b.id, nama: b.nama }))));
+
   s.registerTool("ambil_profil_brand", {
     title: "Ambil profil brand", annotations: BACA,
     description: "Gaya bahasa, audiens, kata terlarang, dan contoh caption. Panggil sebelum menulis konten.",
-  }, () => jawab(async () => {
-    const b = await ambilBrand();
-    return { nama: b.nama, gaya_bahasa: b.gaya_bahasa, audiens: b.audiens, kata_terlarang: b.kata_terlarang, contoh_caption: b.contoh_caption, catatan: b.catatan };
+    inputSchema: { brand_id: zBrand },
+  }, (a) => jawab(async () => {
+    const b = await ambilBrand((await pilih(a.brand_id)).id);
+    return { brand_id: b.id, nama: b.nama, gaya_bahasa: b.gaya_bahasa, audiens: b.audiens, kata_terlarang: b.kata_terlarang, contoh_caption: b.contoh_caption, catatan: b.catatan };
   }));
 
   s.registerTool("buat_konten", {
     title: "Simpan draf konten", annotations: TULIS,
     description: "Panggil ambil_profil_brand dulu. Menyimpan satu topik sebagai draf, satu versi per platform. Fakta dan harga hanya dari pengguna, jangan mengarang. Teks sudah lengkap: pembuka, isi, ajakan, dan hashtag. Batas karakter: Instagram 2200 (maks 30 hashtag), Threads 500.",
     inputSchema: {
+      brand_id: zBrand,
       topik: z.string().min(1).max(200),
       tujuan: z.string().max(500).optional(),
       catatan: z.string().max(5000).optional().describe("Fakta pendukung dari brief pengguna"),
@@ -72,21 +94,22 @@ export function buatServerMcp(asisten: Asisten) {
       })).min(1).max(3),
     },
   }, (a) => jawab(async () => {
+    const brand = await pilih(a.brand_id);
     for (const d of a.draf) {
       const n = hitungKarakter(d.platform, d.teks);
       if (n > BATAS_TEKS[d.platform]) throw new Galat(`Teks ${d.platform} ${n} karakter, maksimal ${BATAS_TEKS[d.platform]}. Persingkat lalu simpan lagi.`);
     }
-    await cekKataTerlarang(a.draf.flatMap((d) => [d.teks, ...(d.pembuka_lain ?? [])]));
-    const id = await buatKonten({ ...a, sumber: asisten }, a.draf.map((d) => ({ ...d, usulan_jadwal: jadwal(d.usulan_jadwal) })));
+    await cekKataTerlarang(brand.id, a.draf.flatMap((d) => [d.teks, ...(d.pembuka_lain ?? [])]));
+    const id = await buatKonten({ ...a, brand_id: brand.id, sumber: asisten }, a.draf.map((d) => ({ ...d, usulan_jadwal: jadwal(d.usulan_jadwal) })));
     const { draf } = (await ambilKonten(id))!;
-    return { tautan: tautan(id), draf: draf.map(ringkas) };
+    return { brand: brand.nama, tautan: tautan(id), draf: draf.map(ringkas) };
   }));
 
   s.registerTool("daftar_konten", {
     title: "Lihat daftar konten", annotations: BACA,
     description: "Konten terbaru beserta status dan jadwalnya. Pakai untuk menghindari topik atau jadwal yang berulang.",
-    inputSchema: { status: z.enum(["draf", "disetujui", "terjadwal", "terbit", "gagal"]).optional(), jumlah: z.number().int().min(1).max(100).default(30) },
-  }, (a) => jawab(async () => (await daftarDraf(a.status ? [a.status as Status] : null, a.jumlah)).map(ringkas)));
+    inputSchema: { brand_id: zBrand, status: z.enum(["draf", "disetujui", "terjadwal", "terbit", "gagal"]).optional(), jumlah: z.number().int().min(1).max(100).default(30) },
+  }, (a) => jawab(async () => (await daftarDraf((await pilih(a.brand_id)).id, a.status ? [a.status as Status] : null, a.jumlah)).map(ringkas)));
 
   s.registerTool("ambil_konten", {
     title: "Buka satu konten", annotations: BACA, description: "Brief dan semua draf dari satu konten.",
@@ -94,8 +117,8 @@ export function buatServerMcp(asisten: Asisten) {
   }, (a) => jawab(async () => {
     const r = await ambilKonten(a.konten_id);
     if (!r) throw new Galat("Konten tidak ditemukan.");
-    const { topik, tujuan, catatan } = r.konten;
-    return { topik, tujuan, catatan, tautan: tautan(a.konten_id), draf: r.draf.map((d) => ({ ...ringkas(d), pembuka_lain: d.pembuka_lain, media: d.media.map((m) => m.id) })) };
+    const { topik, tujuan, catatan, brand_id } = r.konten;
+    return { brand_id, brand: await namaBrand(brand_id), topik, tujuan, catatan, tautan: tautan(a.konten_id), draf: r.draf.map((d) => ({ ...ringkas(d), pembuka_lain: d.pembuka_lain, media: d.media.map((m) => m.id) })) };
   }));
 
   s.registerTool("ubah_draf", {
@@ -107,19 +130,20 @@ export function buatServerMcp(asisten: Asisten) {
       usulan_jadwal: zJadwal.optional(),
     },
   }, (a) => jawab(async () => {
-    await cekKataTerlarang([a.teks ?? "", ...(a.pembuka_lain ?? [])]);
+    await cekKataTerlarang(await brandDraf(a.draf_id), [a.teks ?? "", ...(a.pembuka_lain ?? [])]);
     await ubahOlehAi(a.draf_id, { teks: a.teks, pembuka_lain: a.pembuka_lain, media: a.media_id, usulan_jadwal: jadwal(a.usulan_jadwal) });
     return "Draf diperbarui.";
   }));
 
   s.registerTool("daftar_media", {
-    title: "Lihat pustaka media", annotations: BACA, description: "Foto dan video yang sudah diunggah pengguna.",
-  }, () => jawab(async () => (await daftarMedia(100)).map((m) => ({ media_id: m.id, nama: m.nama_asli, jenis: m.jenis, dipakai: m.dipakai }))));
+    title: "Lihat pustaka media", annotations: BACA, description: "Foto dan video yang sudah diunggah pengguna untuk satu brand.",
+    inputSchema: { brand_id: zBrand },
+  }, (a) => jawab(async () => (await daftarMedia((await pilih(a.brand_id)).id, 100)).map((m) => ({ media_id: m.id, nama: m.nama_asli, jenis: m.jenis, dipakai: m.dipakai }))));
 
   s.registerTool("daftar_pesan", {
     title: "Lihat daftar DM", annotations: BACA, description: "Percakapan Instagram dan Halaman Facebook terbaru.",
-    inputSchema: { hanya_belum_dibaca: z.boolean().default(false) },
-  }, (a) => jawab(async () => (await daftarPercakapan(50)).filter((p) => !a.hanya_belum_dibaca || p.belum_dibaca).map((p) => ({
+    inputSchema: { brand_id: zBrand, hanya_belum_dibaca: z.boolean().default(false) },
+  }, (a) => jawab(async () => (await daftarPercakapan((await pilih(a.brand_id)).id, 50)).filter((p) => !a.hanya_belum_dibaca || p.belum_dibaca).map((p) => ({
     percakapan_id: p.id, platform: p.platform, dari: p.peserta_nama, pesan_terakhir: p.cuplikan,
     waktu_wib: keInputWib(p.terakhir_pada), belum_dibaca: p.belum_dibaca, masih_bisa_dibalas: bisaDibalas(p.masuk_terakhir),
   }))));
@@ -130,7 +154,7 @@ export function buatServerMcp(asisten: Asisten) {
   }, (a) => jawab(async () => {
     const r = await ambilPercakapan(a.percakapan_id);
     if (!r) throw new Galat("Percakapan tidak ditemukan.");
-    return { dari: r.percakapan.peserta_nama, pesan: r.pesan.map((p) => ({ dari: p.dari_kita ? "kita" : "mereka", waktu_wib: keInputWib(p.waktu), teks: p.teks })) };
+    return { brand_id: r.percakapan.brand_id, brand: await namaBrand(r.percakapan.brand_id), dari: r.percakapan.peserta_nama, pesan: r.pesan.map((p) => ({ dari: p.dari_kita ? "kita" : "mereka", waktu_wib: keInputWib(p.waktu), teks: p.teks })) };
   }));
 
   s.registerTool("siapkan_balasan", {

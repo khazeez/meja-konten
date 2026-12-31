@@ -13,10 +13,11 @@ const denganKabar = (aksi: typeof aksiSambung): typeof aksiSambung => async (s, 
 const sambung = denganKabar(aksiSambung);
 const aplikasi = denganKabar(aksiAplikasi);
 
-export function FormToken({ p, ganti }: { p: Platform; ganti: boolean }) {
+export function FormToken({ brand, p, ganti }: { brand: number; p: Platform; ganti: boolean }) {
   const [h, kirim, jalan] = useActionState(sambung, {});
   return (
     <form className="tumpuk rapat" onSubmit={(e) => { e.preventDefault(); kirimForm(e, kirim); }}>
+      <input type="hidden" name="brand" value={brand} />
       <input type="hidden" name="platform" value={p} />
       <label htmlFor={`token-${p}`}>{ganti ? "Token baru" : "Token akses"}</label>
       <input id={`token-${p}`} name="token" type="password" autoComplete="off" required />

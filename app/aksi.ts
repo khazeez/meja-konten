@@ -2,7 +2,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sambungkan, simpanAplikasi, type PilihanHalaman } from "@/lib/akun";
+import { pilihBrand } from "@/lib/aktif";
 import { keluar, masuk, wajibMasuk } from "@/lib/auth";
+import { ambilBrand, buatBrand, hapusBrand, simpanBrand } from "@/lib/brand";
 import { jelaskanGalatDb, q } from "@/lib/db";
 import { Galat } from "@/lib/galat";
 import { kirimBalasan, siapkanBalasan } from "@/lib/inbox";
@@ -19,6 +21,8 @@ const platform = (f: FormData): Platform => {
   if (!p) throw new Galat("Platform tidak dikenal.");
   return p;
 };
+/** Brand ditentukan oleh halaman yang mengirim, bukan pilihan terbaru, karena tab lain bisa sudah berganti brand. */
+const brand = (f: FormData) => Number(f.get("brand"));
 const jadwal = (f: FormData) => {
   const d = dariWib(teks(f, "jadwal"));
   if (!d) throw new Galat("Pilih tanggal dan jam.");
@@ -61,7 +65,7 @@ export async function aksiKontenBaru(_: Hasil, f: FormData): Promise<Hasil> {
     // Dari kalender: tanggalnya jadi usulan, jam 09.00 atau 19.00 bila pagi sudah lewat.
     const usulan = ["09:00", "19:00"].map((j) => dariWib(`${teks(f, "tanggal")}T${j}`)).find((d) => d && d.getTime() > Date.now()) ?? null;
     id = await K.buatKonten(
-      { topik: teks(f, "topik"), tujuan: teks(f, "tujuan"), catatan: teks(f, "catatan"), sumber: "manual" },
+      { brand_id: brand(f), topik: teks(f, "topik"), tujuan: teks(f, "tujuan"), catatan: teks(f, "catatan"), sumber: "manual" },
       PLATFORM.filter((p) => f.getAll("platform").includes(p)).map((p) => ({ platform: p, teks: "", usulan_jadwal: usulan })));
   });
   if (h.galat) return h;
@@ -119,7 +123,7 @@ export const aksiHapusMedia = async (_: Hasil, f: FormData) => jalankan(async ()
 });
 
 export const aksiBrand = async (_: Hasil, f: FormData) => jalankan(async () => {
-  await K.simpanBrand({
+  await simpanBrand(brand(f), {
     nama: teks(f, "nama").trim(), gaya_bahasa: teks(f, "gaya_bahasa").trim(), audiens: teks(f, "audiens").trim(),
     catatan: teks(f, "catatan").trim(),
     kata_terlarang: teks(f, "kata_terlarang").split(/[,\n]/).map((s) => s.trim()).filter(Boolean),
@@ -128,6 +132,20 @@ export const aksiBrand = async (_: Hasil, f: FormData) => jalankan(async () => {
   return { ok: "Profil brand tersimpan." };
 });
 
+export async function aksiPilihBrand(id: number) {
+  await jalankan(async () => { await pilihBrand((await ambilBrand(id)).id); });
+}
+export async function aksiBrandBaru(_: Hasil, f: FormData): Promise<Hasil> {
+  const h = await jalankan(async () => { await pilihBrand(await buatBrand(teks(f, "nama"))); });
+  if (h.galat) return h;
+  redirect("/pengaturan");
+}
+export async function aksiHapusBrand(_: Hasil, f: FormData): Promise<Hasil> {
+  const h = await jalankan(() => hapusBrand(brand(f)));
+  if (h.galat) return h;
+  redirect("/");
+}
+
 export const aksiAplikasi = async (_: Hasil, f: FormData) => jalankan(async () => {
   const { nama } = await simpanAplikasi(teks(f, "app_id"), teks(f, "app_secret"));
   return { ok: `Aplikasi ${nama} tersimpan.` };
@@ -135,11 +153,11 @@ export const aksiAplikasi = async (_: Hasil, f: FormData) => jalankan(async () =
 export const aksiHapusAplikasi = async () => jalankan(async () => { await q("delete from aplikasi_meta"); });
 
 export const aksiSambung = async (_: Hasil, f: FormData) => jalankan(async () => {
-  const halaman = await sambungkan(platform(f), teks(f, "token"), teks(f, "halaman") || undefined);
+  const halaman = await sambungkan(brand(f), platform(f), teks(f, "token"), teks(f, "halaman") || undefined);
   return halaman ? { halaman } : { ok: "Akun tersambung." };
 });
 export const aksiPutus = async (_: Hasil, f: FormData) => jalankan(async () => {
-  await q("delete from akun where platform = $1", [platform(f)]);
+  await q("delete from akun where brand_id = $1 and platform = $2", [brand(f), platform(f)]);
 });
 export const aksiCabut = async (_: Hasil, f: FormData) => jalankan(async () => { await cabutKlien(teks(f, "id")); });
 

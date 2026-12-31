@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { IkonPlatform } from "@/components/Ikon";
 import { semuaAkun } from "@/lib/akun";
+import { brandAktif } from "@/lib/aktif";
 import { wajibMasuk } from "@/lib/auth";
 import { daftarPercakapan } from "@/lib/inbox";
 import { NAMA } from "@/lib/platform";
@@ -9,7 +10,8 @@ import { lengkapWib } from "@/lib/waktu";
 export const metadata = { title: "Pesan" };
 export default async function Inbox() {
   await wajibMasuk();
-  const [daftar, akun] = await Promise.all([daftarPercakapan(), semuaAkun()]);
+  const { id } = (await brandAktif()).aktif;
+  const [daftar, akun] = await Promise.all([daftarPercakapan(id), semuaAkun(id)]);
   const ada = akun.filter((a) => a.platform !== "threads");
   return (
     <>

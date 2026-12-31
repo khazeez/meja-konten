@@ -6,6 +6,8 @@ import { siapkan } from "./siap";
 const { m, q, tutup } = await siapkan("uji_terbit");
 const { sambungkan, semuaAkun, kredensial, rawatToken, simpanAplikasi, aplikasiMeta } = await import("@/lib/akun");
 const K = await import("@/lib/konten");
+const Br = await import("@/lib/brand");
+const { buatServerMcp } = await import("@/lib/mcp");
 const { prosesTerbit } = await import("@/lib/terbit");
 const inbox = await import("@/lib/inbox");
 after(tutup);
@@ -16,19 +18,19 @@ const akunBiasa = (c: { jalur: string }) =>
   : c.jalur === "/refresh_access_token" ? { isi: { access_token: "token-baru", expires_in: 5_184_000 } } : undefined;
 
 beforeEach(async () => {
-  await q("truncate konten, media, akun, percakapan cascade");
+  await q("truncate konten, media, akun, percakapan cascade"); await q("delete from brand where id <> 1");
   m.atur(akunBiasa);
-  for (const p of ["instagram", "facebook", "threads"] as const) await sambungkan(p, "token-awal");
+  for (const p of ["instagram", "facebook", "threads"] as const) await sambungkan(1, p, "token-awal");
   m.atur(() => undefined);
 });
 
-async function media(jenis = "gambar") {
+async function media(jenis = "gambar", brand = 1) {
   const b = Math.random().toString(36).slice(2);
-  const [r] = await q<{ id: string }>("insert into media (berkas, nama_asli, jenis, ukuran) values ($1,'a',$2,1) returning id", [`${b}.jpg`, jenis]);
+  const [r] = await q<{ id: string }>("insert into media (berkas, nama_asli, jenis, ukuran, brand_id) values ($1,'a',$2,1,$3) returning id", [`${b}.jpg`, jenis, brand]);
   return r.id;
 }
 async function buat(platform: Platform, jumlahMedia = 0, teks = "Halo dunia") {
-  const id = await K.buatKonten({ topik: "Uji", sumber: "manual" }, [{ platform, teks }]);
+  const id = await K.buatKonten({ brand_id: 1, topik: "Uji", sumber: "manual" }, [{ platform, teks }]);
   const d = (await K.ambilKonten(id))!.draf[0];
   await K.simpanDraf(d.id, d.versi, { teks, media: await Promise.all(Array.from({ length: jumlahMedia }, () => media())) }, { jenis: "setujui", jadwal: new Date() });
   return d.id;
@@ -42,13 +44,13 @@ async function putar(kali = 12) {
 test("token tersimpan terenkripsi dan diperpanjang", async () => {
   const [a] = await q<{ token_enc: string }>("select token_enc from akun where platform = 'threads'");
   assert.ok(!a.token_enc.includes("token"));
-  assert.equal((await kredensial("threads"))!.token, "token-baru");
-  assert.equal((await kredensial("facebook"))!.token, "token-halaman");
+  assert.equal((await kredensial(1, "threads"))!.token, "token-baru");
+  assert.equal((await kredensial(1, "facebook"))!.token, "token-halaman");
   await q("update akun set dicek_pada = now() - interval '2 days', kedaluwarsa = now() + interval '10 days'");
   m.atur((c) => c.jalur === "/refresh_access_token" ? { isi: { access_token: "token-ketiga", expires_in: 5_184_000 } } : undefined);
   await rawatToken();
-  assert.equal((await kredensial("instagram"))!.token, "token-ketiga");
-  assert.ok((await semuaAkun()).every((x) => !x.kesalahan));
+  assert.equal((await kredensial(1, "instagram"))!.token, "token-ketiga");
+  assert.ok((await semuaAkun(1)).every((x) => !x.kesalahan));
 });
 
 test("App ID dan Secret disimpan dari Pengaturan, lalu dipakai menukar token Facebook", async () => {
@@ -62,14 +64,14 @@ test("App ID dan Secret disimpan dari Pengaturan, lalu dipakai menukar token Fac
   assert.deepEqual(await simpanAplikasi(" 123456 ", "rahasia"), { app_id: "123456", nama: "Kopi App" });
   const [r] = await q<{ secret_enc: string }>("select secret_enc from aplikasi_meta");
   assert.ok(!r.secret_enc.includes("rahasia"));
-  await sambungkan("facebook", "pendek");
+  await sambungkan(1, "facebook", "pendek");
   assert.equal(m.panggilan.find((c) => c.jalur === "/oauth/access_token")?.p.client_secret, "rahasia");
-  assert.equal((await kredensial("facebook"))?.token, "token-panjang");
+  assert.equal((await kredensial(1, "facebook"))?.token, "token-panjang");
   await q("delete from aplikasi_meta");
 });
 
 test("hapus konten menghapus semua versi, kecuali saat sedang dikirim", async () => {
-  const id = await K.buatKonten({ topik: "Hapus aku", sumber: "manual" }, [{ platform: "threads", teks: "a" }, { platform: "facebook", teks: "b" }]);
+  const id = await K.buatKonten({ brand_id: 1, topik: "Hapus aku", sumber: "manual" }, [{ platform: "threads", teks: "a" }, { platform: "facebook", teks: "b" }]);
   await q("update draf set status = 'memproses' where konten_id = $1 and platform = 'threads'", [id]);
   await assert.rejects(K.hapusKonten(id), /sedang dikirim/);
   assert.equal((await K.ambilKonten(id))?.draf.length, 2);
@@ -79,7 +81,7 @@ test("hapus konten menghapus semua versi, kecuali saat sedang dikirim", async ()
 });
 
 test("draf yang belum disetujui tidak pernah terbit", async () => {
-  await K.buatKonten({ topik: "x", sumber: "claude" }, [{ platform: "threads", teks: "x", usulan_jadwal: new Date(0) }]);
+  await K.buatKonten({ brand_id: 1, topik: "x", sumber: "claude" }, [{ platform: "threads", teks: "x", usulan_jadwal: new Date(0) }]);
   await putar(3);
   assert.equal(m.panggilan.length, 0);
 });
@@ -170,7 +172,7 @@ test("token mati menandai akun", async () => {
   m.atur((c) => (c.metode === "POST" ? { kode: 401, isi: { error: { code: 190, message: "habis" } } } : undefined));
   await buat("threads");
   await putar(2);
-  assert.ok((await semuaAkun()).find((a) => a.platform === "threads")!.kesalahan);
+  assert.ok((await semuaAkun(1)).find((a) => a.platform === "threads")!.kesalahan);
 });
 
 test("tanpa akun menjadi pengingat manual; jadwal lama tidak diterbitkan mendadak", async () => {
@@ -192,7 +194,7 @@ test("dua penjadwal bersamaan tidak mengirim ganda", async () => {
 });
 
 test("persetujuan ditolak bila draf berubah atau tidak layak", async () => {
-  const id = await K.buatKonten({ topik: "x", sumber: "claude" }, [{ platform: "instagram", teks: "lama" }]);
+  const id = await K.buatKonten({ brand_id: 1, topik: "x", sumber: "claude" }, [{ platform: "instagram", teks: "lama" }]);
   const d = (await K.ambilKonten(id))!.draf[0];
   await assert.rejects(K.simpanDraf(d.id, d.versi, { teks: "a", media: [] }, { jenis: "setujui", jadwal: null }), /foto atau video/);
   await K.ubahOlehAi(d.id, { teks: "baru" });
@@ -208,7 +210,7 @@ test("inbox: sinkron, rancangan, kirim, dan batas 24 jam", async () => {
     if (c.jalur === "/me/messages") return { isi: { message_id: "m2", recipient_id: "5" } };
   });
   await inbox.sinkronInbox();
-  const [p] = await inbox.daftarPercakapan();
+  const [p] = await inbox.daftarPercakapan(1);
   assert.deepEqual([p.peserta_nama, p.belum_dibaca], ["@budi", true]);
   await inbox.siapkanBalasan(p.id, "Jam 8");
   assert.equal(m.kirim("/messages").length, 0);
@@ -216,4 +218,81 @@ test("inbox: sinkron, rancangan, kirim, dan batas 24 jam", async () => {
   assert.deepEqual(JSON.parse(m.kirim("/messages")[0].p.json), { recipient: { id: "5" }, message: { text: "Jam 8 pagi" } });
   await q("update pesan set waktu = now() - interval '25 hours'");
   await assert.rejects(inbox.kirimBalasan(p.id, "telat"), /24 jam/);
+});
+
+/** Menyambungkan akun lain yang berbeda dari milik brand pertama. */
+async function brandKedua() {
+  const id = await Br.buatBrand("Toko Dua");
+  m.atur((c) => c.jalur === "/me" ? { isi: { id: "22", user_id: "22", username: "tokodua", name: "Toko Dua" } } : c.jalur === "/refresh_access_token" ? { isi: { access_token: "token-dua" } } : undefined);
+  await sambungkan(id, "threads", "x");
+  m.atur(() => undefined);
+  return id;
+}
+
+test("tiap brand terbit dengan akunnya sendiri dan tidak melihat isi brand lain", async () => {
+  const dua = await brandKedua();
+  const a = await K.buatKonten({ brand_id: 1, topik: "Satu", sumber: "manual" }, [{ platform: "threads", teks: "a" }]);
+  const b = await K.buatKonten({ brand_id: dua, topik: "Dua", sumber: "manual" }, [{ platform: "threads", teks: "b" }]);
+  assert.deepEqual((await K.daftarDraf(1, null)).map((d) => d.topik), ["Satu"]);
+  assert.deepEqual((await K.daftarDraf(dua, null)).map((d) => d.topik), ["Dua"]);
+  for (const id of [a, b]) { const d = (await K.ambilKonten(id))!.draf[0]; await K.simpanDraf(d.id, d.versi, { teks: d.teks, media: [] }, { jenis: "setujui", jadwal: new Date() }); }
+  await putar();
+  const token = Object.fromEntries(m.kirim("/threads").map((c) => [c.p.text, c.p.access_token]));
+  assert.deepEqual(token, { a: "token-baru", b: "token-dua" });
+});
+
+test("token mati di satu brand tidak menandai brand lain", async () => {
+  const dua = await brandKedua();
+  m.atur((c) => (c.metode === "POST" ? { kode: 401, isi: { error: { code: 190, message: "habis" } } } : undefined));
+  await buat("threads");
+  await putar(2);
+  assert.ok((await semuaAkun(1)).find((a) => a.platform === "threads")!.kesalahan);
+  assert.equal((await semuaAkun(dua))[0].kesalahan, null);
+  assert.deepEqual((await Br.daftarBrand()).map((b) => b.perlu), [2, 0]);
+});
+
+test("satu akun hanya untuk satu brand, dan media tidak bisa dipakai lintas brand", async () => {
+  const dua = await Br.buatBrand("Toko Dua");
+  await assert.rejects(Br.buatBrand(" toko dua "), /Sudah ada/);
+  await assert.rejects(Br.buatBrand(" "), /kosong/);
+  m.atur(akunBiasa);
+  await assert.rejects(sambungkan(dua, "threads", "x"), /sudah tersambung ke brand/);
+  const d = (await K.ambilKonten(await K.buatKonten({ brand_id: dua, topik: "x", sumber: "manual" }, [{ platform: "threads", teks: "x" }])))!.draf[0];
+  await assert.rejects(K.ubahOlehAi(d.id, { media: [await media("gambar", 1)] }), /brand lain/);
+  await K.ubahOlehAi(d.id, { media: [await media("gambar", dua)] });
+  await assert.rejects(K.buatKonten({ brand_id: 999999, topik: "x", sumber: "manual" }, [{ platform: "threads", teks: "x" }]), /tidak ditemukan/);
+});
+
+test("hapus brand hanya menghapus isinya sendiri", async () => {
+  const dua = await brandKedua();
+  const tetap = await K.buatKonten({ brand_id: 1, topik: "Tetap", sumber: "manual" }, [{ platform: "threads", teks: "a" }]);
+  const k = await K.buatKonten({ brand_id: dua, topik: "Hilang", sumber: "manual" }, [{ platform: "threads", teks: "b" }]);
+  const d = (await K.ambilKonten(k))!.draf[0];
+  await K.ubahOlehAi(d.id, { media: [await media("gambar", dua)] });
+  await q("update draf set status = 'memproses' where id = $1", [d.id]);
+  await assert.rejects(Br.hapusBrand(dua), /sedang dikirim/);
+  await q("update draf set status = 'draf' where id = $1", [d.id]);
+  await Br.hapusBrand(dua);
+  assert.ok(await K.ambilKonten(tetap));
+  assert.equal(await K.ambilKonten(k), null);
+  assert.equal((await semuaAkun(1)).length, 3);
+  await assert.rejects(Br.hapusBrand(1), /satu-satunya/);
+});
+
+test("AI harus menyebut brand bila ada beberapa", async () => {
+  const alat = (nama: string, a: object) => {
+    const s = buatServerMcp("claude") as unknown as { _registeredTools: Record<string, { handler: (a: object) => Promise<{ isError?: boolean; content: { text: string }[] }> }> };
+    return s._registeredTools[nama].handler(a);
+  };
+  const isi = { topik: "x", draf: [{ platform: "threads", teks: "murah" }] };
+  assert.ok(!(await alat("buat_konten", isi)).isError);
+  const dua = await Br.buatBrand("Toko Dua");
+  await Br.simpanBrand(dua, { nama: "Toko Dua", gaya_bahasa: "", audiens: "", catatan: "", kata_terlarang: ["murah"], contoh_caption: [] });
+  const tanya = await alat("buat_konten", isi);
+  assert.ok(tanya.isError);
+  assert.match(tanya.content[0].text, /Toko Dua/);
+  assert.match((await alat("buat_konten", { ...isi, brand_id: dua })).content[0].text, /terlarang/);
+  assert.equal((await K.daftarDraf(dua, null)).length, 0);
+  const d = (await K.ambilKonten(await K.buatKonten({ brand_id: dua, topik: "x", sumber: "claude" }, [{ platform: "threads", teks: "x" }])))!.draf[0];
+  assert.match((await alat("ubah_draf", { draf_id: d.id, teks: "murah" })).content[0].text, /terlarang/);
 });

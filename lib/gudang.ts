@@ -35,8 +35,11 @@ export async function tulis(berkas: string, isi: Buffer) {
 
 export async function hapus(berkas: string[]) {
   if (diSupabase()) {
-    const { error } = await klien().remove(berkas);
-    if (error) console.error("Gagal menghapus media:", error.message);
+    // Supabase menerima paling banyak 1000 berkas per permintaan.
+    for (let i = 0; i < berkas.length; i += 1000) {
+      const { error } = await klien().remove(berkas.slice(i, i + 1000));
+      if (error) console.error("Gagal menghapus media:", error.message);
+    }
   } else for (const b of berkas) await rm(lokasi(b), { force: true });
 }
 

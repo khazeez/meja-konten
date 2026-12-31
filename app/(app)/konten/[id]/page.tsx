@@ -5,11 +5,14 @@ import { Editor, Pratinjau, type SaranWaktu } from "@/components/Editor";
 import { Form, TombolYakin } from "@/components/Form";
 import { HapusKonten } from "@/components/Kartu";
 import { PapanDraf } from "@/components/PapanDraf";
+import { IkutBrand } from "@/components/PilihBrand";
 import { Segarkan } from "@/components/Segarkan";
 import { NAMA_ASISTEN } from "@/lib/asisten";
+import { brandAktif } from "@/lib/aktif";
+import { ambilBrand } from "@/lib/brand";
 import { semuaAkun } from "@/lib/akun";
 import { wajibMasuk } from "@/lib/auth";
-import { ambilBrand, ambilKonten, riwayatDraf, uuidSah, type Draf } from "@/lib/konten";
+import { ambilKonten, riwayatDraf, uuidSah, type Draf } from "@/lib/konten";
 import { daftarMedia } from "@/lib/media";
 import { NAMA, periksa } from "@/lib/platform";
 import { geserHari, jamWib, keInputWib, lengkapWib, tanggalWib } from "@/lib/waktu";
@@ -20,19 +23,23 @@ export default async function Detail({ params, searchParams }: { params: Promise
   await wajibMasuk();
   const [{ id }, { p }] = await Promise.all([params, searchParams]);
   if (!uuidSah(id)) notFound();
-  const [data, brand, media, akun, riwayat] = await Promise.all([ambilKonten(id), ambilBrand(), daftarMedia(), semuaAkun(), riwayatDraf(id)]);
+  const [data, riwayat, { aktif, semua }] = await Promise.all([ambilKonten(id), riwayatDraf(id), brandAktif()]);
   if (!data) notFound();
   const { konten, draf } = data;
+  // Akun, foto, dan aturan mengikuti brand pemilik konten, apa pun brand yang sedang aktif.
+  const milik = konten.brand_id;
+  const [brand, media, akun] = await Promise.all([ambilBrand(milik), daftarMedia(milik), semuaAkun(milik)]);
   const pustaka = media.map(({ id, berkas, berkas_ig, nama_asli, jenis }) => ({ id, berkas, berkas_ig, nama_asli, jenis }));
   const berjalan = draf.some((d) => d.status === "memproses" || (d.status === "terjadwal" && d.jadwal!.getTime() < Date.now() + 60_000));
 
   return (
     <>
+      <IkutBrand id={milik} perlu={milik !== aktif.id} />
       <Segarkan aktif={berjalan} />
       <header className="kepala">
         <Link href="/konten" className="kembali">← Konten</Link>
         <div><h1>{konten.topik}</h1>
-        <p className="redup">{konten.sumber === "manual" ? "Ditulis manual" : `Dibuat ${NAMA_ASISTEN[konten.sumber]}`}, {lengkapWib(konten.dibuat_pada)}</p>
+        <p className="redup">{semua.length > 1 && brand.nama && `${brand.nama} · `}{konten.sumber === "manual" ? "Ditulis manual" : `Dibuat ${NAMA_ASISTEN[konten.sumber]}`}, {lengkapWib(konten.dibuat_pada)}</p>
         </div>
         <HapusKonten id={id} topik={konten.topik} terbit={draf.some((d) => d.status === "terbit")} />
       </header>
@@ -57,7 +64,7 @@ export default async function Detail({ params, searchParams }: { params: Promise
               {d.kesalahan && <p className={d.status === "gagal" ? "galat" : "peringatan"}>{d.kesalahan}</p>}
               {d.status === "gagal" && <Perbaiki d={d} pasti={pasti} />}
               {bisaEdit ? (
-                <Editor key={`${d.id}-${d.versi}`} pustaka={pustaka} terlarang={brand.kata_terlarang} tersambung={!!a} akun={nama} saran={saranWaktu(d)}
+                <Editor key={`${d.id}-${d.versi}`} brand={milik} pustaka={pustaka} terlarang={brand.kata_terlarang} tersambung={!!a} akun={nama} saran={saranWaktu(d)}
                   saudara={draf.filter((x) => x.id !== d.id && x.status === "draf").map((x) => ({ id: x.id, versi: x.versi, platform: x.platform, siap: !periksa(x.platform, x.teks, x.media).length, tanpaMedia: !x.media.length }))}
                   d={{
                     id: d.id, versi: d.versi, platform: d.platform, teks: d.teks, status: d.status, media: d.media, pembuka_lain: d.pembuka_lain,

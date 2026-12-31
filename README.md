@@ -54,6 +54,12 @@ Claude dan Meta harus bisa menjangkau aplikasi lewat HTTPS, jadi perlu server da
 
 Foto dan video tersimpan di server, kecuali `SUPABASE_SECRET_KEY` diisi. Cadangkan `.env`, database, dan volume `media`. Jika `ENCRYPTION_KEY` hilang, semua akun harus disambungkan ulang.
 
+## Beberapa brand
+
+Klik nama brand di atas menu untuk berganti atau menambah brand. Konten, jadwal, pesan, foto, dan akun media sosial terpisah per brand; sambungan AI dan Aplikasi Meta dipakai bersama. Satu akun media sosial hanya bisa tersambung ke satu brand.
+
+Bila ada beberapa brand, sebutkan namanya ke AI, misalnya "Buatkan konten untuk Kopi Kita tentang…". Kalau tidak disebut, AI diminta bertanya dulu.
+
 ## Menyambungkan asisten AI
 
 1. Isi **Pengaturan > Brand**, termasuk 5–10 contoh caption.
@@ -90,6 +96,7 @@ Tes memakai server Meta tiruan dan PostgreSQL lokal, jangan proyek Supabase. Dat
 | Folder | Isi |
 | --- | --- |
 | `app/` | Halaman, OAuth, dan endpoint MCP |
+| `lib/brand.ts` | Daftar brand, profil, dan penghapusan |
 | `lib/konten.ts` | Aturan draf, persetujuan, dan jadwal |
 | `lib/terbit.ts` | Penerbitan dan pencegahan posting ganda |
 | `lib/meta/` | Koneksi per platform |

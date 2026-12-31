@@ -3,6 +3,7 @@ import { aksiDraf } from "@/app/aksi";
 import { Form } from "@/components/Form";
 import { KalenderBulan, type IsiHari } from "@/components/KalenderBulan";
 import { Cap, StatusChip } from "@/components/Kartu";
+import { brandAktif } from "@/lib/aktif";
 import { wajibMasuk } from "@/lib/auth";
 import { drafAntara, type Draf } from "@/lib/konten";
 import { PLATFORM } from "@/lib/platform";
@@ -20,7 +21,7 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
   const akhirBulan = geserHari(geserBulan(tanggal, 1), -1);
   const jumlah = Math.ceil((Date.parse(akhirBulan) - Date.parse(awal) + 86_400_000) / (7 * 86_400_000)) * 7;
   const hari = Array.from({ length: jumlah }, (_, i) => geserHari(awal, i));
-  const draf = await drafAntara(dariWib(`${awal}T00:00`)!, dariWib(`${geserHari(awal, jumlah)}T00:00`)!);
+  const draf = await drafAntara((await brandAktif()).aktif.id, dariWib(`${awal}T00:00`)!, dariWib(`${geserHari(awal, jumlah)}T00:00`)!);
   const per = new Map<string, Draf[]>();
   for (const d of draf) {
     const t = tanggalWib((d.terbit_pada ?? d.jadwal)!);

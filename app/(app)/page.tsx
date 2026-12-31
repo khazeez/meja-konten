@@ -3,12 +3,14 @@ import { aksiDraf } from "@/app/aksi";
 import { Form, Salin } from "@/components/Form";
 import { IkonPlatform, Lambang } from "@/components/Ikon";
 import { Cap, KartuTopik, perTopik } from "@/components/Kartu";
+import { brandAktif } from "@/lib/aktif";
+import { ambilBrand } from "@/lib/brand";
 import { semuaAkun } from "@/lib/akun";
 import { ASISTEN, NAMA_ASISTEN } from "@/lib/asisten";
 import { wajibMasuk } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { daftarPercakapan } from "@/lib/inbox";
-import { ambilBrand, daftarDraf, drafAntara, type Draf } from "@/lib/konten";
+import { daftarDraf, drafAntara, type Draf } from "@/lib/konten";
 import { klienAktif } from "@/lib/oauth";
 import { NAMA } from "@/lib/platform";
 import { dariWib, formatTanggal, geserHari, jamWib, keInputWib, seninDari, tanggalWib } from "@/lib/waktu";
@@ -17,15 +19,16 @@ export const metadata = { title: "Beranda" };
 
 export default async function Beranda() {
   await wajibMasuk();
+  const { id } = (await brandAktif()).aktif;
   const kini = new Date();
   const hari = tanggalWib(kini);
   const jam = Number(keInputWib(kini).slice(11, 13));
   const salam = jam < 4 ? "malam" : jam < 11 ? "pagi" : jam < 15 ? "siang" : jam < 18 ? "sore" : "malam";
   const senin = seninDari(hari);
   const [draf, setuju, gagal, pekan, akun, percakapan, detak, brand, klien] = await Promise.all([
-    daftarDraf(["draf"], 30), daftarDraf(["disetujui"]), daftarDraf(["gagal"]),
-    drafAntara(dariWib(`${senin}T00:00`)!, dariWib(`${geserHari(senin, 7)}T00:00`)!), semuaAkun(), daftarPercakapan(),
-    q<{ hidup: boolean }>("select waktu > now() - interval '3 minutes' hidup from detak"), ambilBrand(), klienAktif(),
+    daftarDraf(id, ["draf"], 30), daftarDraf(id, ["disetujui"]), daftarDraf(id, ["gagal"]),
+    drafAntara(id, dariWib(`${senin}T00:00`)!, dariWib(`${geserHari(senin, 7)}T00:00`)!), semuaAkun(id), daftarPercakapan(id),
+    q<{ hidup: boolean }>("select waktu > now() - interval '3 minutes' hidup from detak"), ambilBrand(id), klienAktif(),
   ]);
   const manual = setuju.filter((d) => d.jadwal && d.jadwal <= kini);
   const tampil = pekan.filter((d) => ["terjadwal", "memproses", "terbit"].includes(d.status))
@@ -84,11 +87,11 @@ export default async function Beranda() {
       <section>
         <div className="antara"><h2>Asisten AI</h2><Link href="/pengaturan?bagian=ai" className="kecil">{klien.length ? "Kelola" : "Sambungkan"}</Link></div>
         <ul className="asisten">
-          {ASISTEN.map(([id, w]) => {
-            const ada = klien.some((k) => k.asisten === id);
+          {ASISTEN.map(([ai, w]) => {
+            const ada = klien.some((k) => k.asisten === ai);
             return (
-              <li key={id}><Link href="/pengaturan?bagian=ai" className={ada ? "ada" : ""}>
-                <Lambang g={ada ? "cek" : "pesan"} w={w} /><span><strong>{NAMA_ASISTEN[id]}</strong><small>{ada ? "Tersambung" : "Belum tersambung"}</small></span>
+              <li key={ai}><Link href="/pengaturan?bagian=ai" className={ada ? "ada" : ""}>
+                <Lambang g={ada ? "cek" : "pesan"} w={w} /><span><strong>{NAMA_ASISTEN[ai]}</strong><small>{ada ? "Tersambung" : "Belum tersambung"}</small></span>
               </Link></li>
             );
           })}

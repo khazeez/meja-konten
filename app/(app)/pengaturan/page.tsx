@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { aksiBrand, aksiCabut, aksiHapusAplikasi, aksiKeluar, aksiPutus } from "@/app/aksi";
+import { aksiBrand, aksiCabut, aksiHapusAplikasi, aksiHapusBrand, aksiKeluar, aksiPutus } from "@/app/aksi";
 import { Form, Salin, TombolYakin } from "@/components/Form";
 import { IkonPlatform, Lambang } from "@/components/Ikon";
 import { ContohCaption, FormAplikasi, FormToken } from "@/components/Pengaturan";
+import { brandAktif } from "@/lib/aktif";
+import { ambilBrand, isiBrand } from "@/lib/brand";
 import { aplikasiMeta, semuaAkun } from "@/lib/akun";
 import { NAMA_ASISTEN } from "@/lib/asisten";
 import { wajibMasuk } from "@/lib/auth";
 import { publikHttps } from "@/lib/env";
-import { ambilBrand } from "@/lib/konten";
 import { klienAktif, sumberMcp } from "@/lib/oauth";
 import { NAMA, PLATFORM, type Platform } from "@/lib/platform";
 import { lengkapWib } from "@/lib/waktu";
@@ -41,18 +42,22 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
   await wajibMasuk();
   const { bagian: minta = "" } = await searchParams;
   const bagian = Object.hasOwn(BAGIAN, minta) ? minta : "brand";
-  const [b, akun, klien, app] = await Promise.all([ambilBrand(), semuaAkun(), klienAktif(), aplikasiMeta()]);
+  const { aktif, semua } = await brandAktif();
+  const [b, akun, klien, app, isi] = await Promise.all([ambilBrand(aktif.id), semuaAkun(aktif.id), klienAktif(), aplikasiMeta(), isiBrand(aktif.id)]);
+  const banyak = semua.length > 1;
   return (
     <div className="kolom">
       <h1>Pengaturan</h1>
       <nav className="saring" aria-label="Bagian pengaturan">
         {Object.entries(BAGIAN).map(([k, n]) => <Link key={k} href={`/pengaturan?bagian=${k}`} aria-current={k === bagian ? "page" : undefined}>{n}</Link>)}
       </nav>
-      {bagian === "brand" && <section className="lembar">
-        <div><h2>Ceritakan brand kamu</h2><p className="redup">Asisten AI membaca ini sebelum menulis.</p></div>
+      {/* key per brand: tanpa itu isian brand sebelumnya tertinggal setelah berganti, lalu bisa tersimpan ke brand yang salah. */}
+      {bagian === "brand" && <><section className="lembar" key={b.id}>
+        <div><h2>{b.nama ? `Tentang ${b.nama}` : "Ceritakan brand kamu"}</h2><p className="redup">Asisten AI membaca ini sebelum menulis.</p></div>
         <Form aksi={aksiBrand}>
+          <input type="hidden" name="brand" value={b.id} />
           <div className="tumpuk">
-            <div><label htmlFor="nama">Nama brand</label><input id="nama" name="nama" defaultValue={b.nama} /></div>
+            <div><label htmlFor="nama">Nama brand</label><input id="nama" name="nama" defaultValue={b.nama} required maxLength={80} /></div>
             <div><label htmlFor="gaya">Gaya bahasa</label><textarea id="gaya" name="gaya_bahasa" rows={3} defaultValue={b.gaya_bahasa} placeholder="Santai, pakai aku dan kamu, kalimat pendek" /></div>
             <div><label htmlFor="audiens">Audiens</label><textarea id="audiens" name="audiens" rows={2} defaultValue={b.audiens} /></div>
             <div><label htmlFor="terlarang">Kata terlarang <span className="redup">(pisahkan dengan koma)</span></label><textarea id="terlarang" name="kata_terlarang" rows={2} defaultValue={b.kata_terlarang.join(", ")} /></div>
@@ -61,7 +66,16 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
             <div><button className="tombol utama">Simpan profil</button></div>
           </div>
         </Form>
-      </section>}
+      </section>
+      <section className="lembar" key={`hapus-${b.id}`}>
+        <div><h2>Brand lain</h2><p className="redup">{banyak ? `Kamu punya ${semua.length} brand. Ganti lewat nama brand di atas menu.` : "Kelola beberapa brand atau proyek dari satu aplikasi."}</p></div>
+        <div className="baris"><Link className="tombol" href="/brand/baru">Tambah brand</Link></div>
+        {banyak && <Form aksi={aksiHapusBrand}>
+          <input type="hidden" name="brand" value={b.id} />
+          <TombolYakin label={`Hapus ${aktif.nama}`} className="tombol bahaya" value="hapus" ya="Ya, hapus permanen"
+            tanya={`Hapus ${aktif.nama} beserta ${isi.konten} konten, ${isi.media} media, pesan, dan sambungan akunnya? Ini tidak bisa dibatalkan.`} />
+        </Form>}
+      </section></>}
 
       {bagian === "ai" && <>
         <section className="lembar">
@@ -105,8 +119,8 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         </section>}
       </>}
 
-      {bagian === "akun" && <section>
-        <div><h2>Akun media sosial</h2><p className="redup">Token dibuat di Meta for Developers. Setelah disimpan, token dienkripsi dan tidak ditampilkan lagi.</p></div>
+      {bagian === "akun" && <section key={b.id}>
+        <div><h2>Akun media sosial{banyak && ` ${aktif.nama}`}</h2><p className="redup">Token dibuat di Meta for Developers. Setelah disimpan, token dienkripsi dan tidak ditampilkan lagi.</p></div>
         <ul className="daftar">
           {PLATFORM.map((p) => {
             const a = akun.find((x) => x.platform === p);
@@ -122,20 +136,20 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
                   <details><summary>Kelola</summary>
                     <div className="tumpuk">
                       <p className="redup kecil">{a.kedaluwarsa ? `Token berlaku sampai ${lengkapWib(a.kedaluwarsa)}, diperpanjang otomatis.` : p === "facebook" ? "Token Halaman diperiksa setiap hari." : "Masa berlaku token diketahui setelah pemeriksaan pertama, dalam 24 jam."}</p>
-                      <FormToken p={p} ganti />
-                      <Form aksi={aksiPutus}><input type="hidden" name="platform" value={p} /><TombolYakin label="Putuskan akun" tanya="Putuskan akun ini?" ya="Ya, putuskan" value="putus" /></Form>
+                      <FormToken brand={b.id} p={p} ganti />
+                      <Form aksi={aksiPutus}><input type="hidden" name="brand" value={b.id} /><input type="hidden" name="platform" value={p} /><TombolYakin label="Putuskan akun" tanya="Putuskan akun ini?" ya="Ya, putuskan" value="putus" /></Form>
                     </div>
                   </details>
                 ) : (
                   <details><summary>Sambungkan</summary>
-                    <div className="tumpuk rapat"><p className="redup kecil">{IZIN[p]}</p><FormToken p={p} ganti={false} /></div>
+                    <div className="tumpuk rapat"><p className="redup kecil">{IZIN[p]}</p><FormToken brand={b.id} p={p} ganti={false} /></div>
                   </details>
                 )}
               </li>
             );
           })}
         </ul>
-        <div><h2>Aplikasi Meta</h2><p className="redup">Isi sebelum menyambungkan Facebook, supaya tokennya tahan lama. Salin dari App settings &gt; Basic di Meta.</p></div>
+        <div><h2>Aplikasi Meta</h2><p className="redup">{banyak && "Dipakai bersama semua brand. "}Isi sebelum menyambungkan Facebook, supaya tokennya tahan lama. Salin dari App settings &gt; Basic di Meta.</p></div>
         <div className="lembar">
           {app ? <>
             <div className="antara"><div><strong>{app.nama}</strong><p className="redup kecil">App ID {app.app_id}</p></div><span className="status terbit">Tersimpan</span></div>

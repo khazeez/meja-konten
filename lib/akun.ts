@@ -1,3 +1,4 @@
+import { ambilBrand } from "./brand";
 import { q } from "./db";
 import { env } from "./env";
 import { Galat } from "./galat";
@@ -7,16 +8,16 @@ import type { Platform } from "./platform";
 import { dekripsi, enkripsi } from "./rahasia";
 
 export type Akun = {
-  platform: Platform; remote_id: string; nama: string; kedaluwarsa: Date | null;
+  brand_id: number; platform: Platform; remote_id: string; nama: string; kedaluwarsa: Date | null;
   dicek_pada: Date | null; kesalahan: string | null; inbox_kesalahan: string | null; inbox_dicek_pada: Date | null;
 };
-const KOLOM = "platform, remote_id, nama, kedaluwarsa, dicek_pada, kesalahan, inbox_kesalahan, inbox_dicek_pada";
+const KOLOM = "brand_id, platform, remote_id, nama, kedaluwarsa, dicek_pada, kesalahan, inbox_kesalahan, inbox_dicek_pada";
 
-export const semuaAkun = () => q<Akun>(`select ${KOLOM} from akun`);
+export const semuaAkun = (brandId: number) => q<Akun>(`select ${KOLOM} from akun where brand_id = $1`, [brandId]);
 
-export async function kredensial(platform: Platform): Promise<Kredensial | null> {
+export async function kredensial(brandId: number, platform: Platform): Promise<Kredensial | null> {
   const [a] = await q<{ remote_id: string; token_enc: string }>(
-    "select remote_id, token_enc from akun where platform = $1", [platform]);
+    "select remote_id, token_enc from akun where brand_id = $1 and platform = $2", [brandId, platform]);
   return a ? { id: a.remote_id, token: dekripsi(a.token_enc) } : null;
 }
 
@@ -45,7 +46,8 @@ export async function simpanAplikasi(idMentah: string, secretMentah: string): Pr
 export type PilihanHalaman = { id: string; nama: string }[];
 
 /** Memeriksa token ke Meta, lalu menyimpannya terenkripsi. Mengembalikan daftar Halaman jika harus dipilih dulu. */
-export async function sambungkan(platform: Platform, tokenMentah: string, halamanId?: string): Promise<PilihanHalaman | null> {
+export async function sambungkan(brandId: number, platform: Platform, tokenMentah: string, halamanId?: string): Promise<PilihanHalaman | null> {
+  await ambilBrand(brandId);
   let token = tokenMentah.trim();
   if (!token) throw new Galat("Token masih kosong.");
   let id: string, nama: string;
@@ -87,16 +89,19 @@ export async function sambungkan(platform: Platform, tokenMentah: string, halama
     if (e instanceof MetaGalat) throw new Galat(e.message);
     throw e;
   }
+  const [lain] = await q<{ nama: string }>(
+    "select b.nama from akun a join brand b on b.id = a.brand_id where a.platform = $1 and a.remote_id = $2 and a.brand_id <> $3", [platform, id, brandId]);
+  if (lain) throw new Galat(`Akun ${nama} sudah tersambung ke brand ${lain.nama || "lain"}. Putuskan dulu di sana bila mau dipindah.`);
   // Token yang baru dibuat belum bisa diperpanjang; masa berlakunya diketahui pada pemeriksaan harian pertama.
   if (platform !== "facebook") {
     const baru = await perpanjang(platform, token).catch(() => null);
     if (baru) [token, kedaluwarsa] = [baru.access_token, habisPada(baru.expires_in)];
   }
   await q(
-    `insert into akun (platform, remote_id, nama, token_enc, kedaluwarsa, dicek_pada) values ($1,$2,$3,$4,$5,now())
-     on conflict (platform) do update set remote_id = $2, nama = $3, token_enc = $4, kedaluwarsa = $5, dicek_pada = now(),
+    `insert into akun (platform, remote_id, nama, token_enc, kedaluwarsa, brand_id, dicek_pada) values ($1,$2,$3,$4,$5,$6,now())
+     on conflict (brand_id, platform) do update set remote_id = $2, nama = $3, token_enc = $4, kedaluwarsa = $5, dicek_pada = now(),
        kesalahan = null, inbox_kesalahan = null, inbox_dicek_pada = null, tersambung_pada = now()`,
-    [platform, id, nama, enkripsi(token), kedaluwarsa]);
+    [platform, id, nama, enkripsi(token), kedaluwarsa, brandId]);
   return null;
 }
 
@@ -110,7 +115,7 @@ function perpanjang(platform: "instagram" | "threads", token: string) {
 export async function rawatToken() {
   const perlu = await q<Akun>(`select ${KOLOM} from akun where dicek_pada is null or dicek_pada < now() - interval '24 hours'`);
   for (const a of perlu) {
-    const k = await kredensial(a.platform);
+    const k = await kredensial(a.brand_id, a.platform);
     if (!k) continue;
     try {
       const lama = a.kedaluwarsa && a.kedaluwarsa.getTime() - Date.now() > 45 * 86_400_000;
@@ -118,14 +123,14 @@ export async function rawatToken() {
         await meta("GET", `${env.fbBase}/me`, k.token, { fields: "id" });
       } else if (!lama) {
         const t = await perpanjang(a.platform, k.token);
-        await q("update akun set token_enc = $2, kedaluwarsa = $3 where platform = $1",
-          [a.platform, enkripsi(t.access_token), habisPada(t.expires_in)]);
+        await q("update akun set token_enc = $3, kedaluwarsa = $4 where brand_id = $1 and platform = $2",
+          [a.brand_id, a.platform, enkripsi(t.access_token), habisPada(t.expires_in)]);
       }
-      await q("update akun set dicek_pada = now(), kesalahan = null where platform = $1", [a.platform]);
+      await q("update akun set dicek_pada = now(), kesalahan = null where brand_id = $1 and platform = $2", [a.brand_id, a.platform]);
     } catch (e) {
       const pesan = e instanceof MetaGalat ? e.message : "Pemeriksaan token gagal.";
       // Gangguan sesaat dicoba lagi sejam kemudian, bukan besok.
-      await q("update akun set dicek_pada = now() - interval '23 hours', kesalahan = $2 where platform = $1", [a.platform, pesan]);
+      await q("update akun set dicek_pada = now() - interval '23 hours', kesalahan = $3 where brand_id = $1 and platform = $2", [a.brand_id, a.platform, pesan]);
     }
   }
 }

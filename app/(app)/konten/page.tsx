@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { KartuTopik, perTopik } from "@/components/Kartu";
+import { brandAktif } from "@/lib/aktif";
 import { wajibMasuk } from "@/lib/auth";
 import { daftarDraf } from "@/lib/konten";
 import type { Status } from "@/lib/platform";
@@ -16,7 +17,7 @@ export default async function DaftarKonten({ searchParams }: { searchParams: Pro
   await wajibMasuk();
   const { status = "" } = await searchParams;
   const aktif = Object.hasOwn(SARING, status) ? SARING[status] : null;
-  const draf = await daftarDraf(aktif?.status ?? null);
+  const draf = await daftarDraf((await brandAktif()).aktif.id, aktif?.status ?? null);
   return (
     <>
       <header className="kepala">

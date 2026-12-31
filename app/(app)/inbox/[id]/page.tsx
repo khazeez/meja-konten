@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { aksiBalas } from "@/app/aksi";
 import { Form } from "@/components/Form";
 import { Cap } from "@/components/Kartu";
+import { IkutBrand } from "@/components/PilihBrand";
+import { brandAktif } from "@/lib/aktif";
 import { wajibMasuk } from "@/lib/auth";
 import { ambilPercakapan, bisaDibalas, tandaiDibaca } from "@/lib/inbox";
 import { lengkapWib } from "@/lib/waktu";
@@ -11,7 +13,7 @@ export const metadata = { title: "Percakapan" };
 export default async function Obrolan({ params }: { params: Promise<{ id: string }> }) {
   await wajibMasuk();
   const { id } = await params;
-  const data = await ambilPercakapan(id);
+  const [data, { aktif }] = await Promise.all([ambilPercakapan(id), brandAktif()]);
   if (!data) notFound();
   await tandaiDibaca(id);
   const { percakapan: p, pesan, balasan } = data;
@@ -19,6 +21,7 @@ export default async function Obrolan({ params }: { params: Promise<{ id: string
   const bisa = bisaDibalas(p.masuk_terakhir);
   return (
     <div className="kolom">
+      <IkutBrand id={p.brand_id} perlu={p.brand_id !== aktif.id} />
       <header className="kepala"><Link href="/inbox" className="kembali">← Pesan</Link><h1>{p.peserta_nama}</h1><Cap p={p.platform} /></header>
       <ol className="obrolan">{pesan.map((m) => (
         <li key={m.id} className={m.dari_kita ? "kita" : ""}><p>{m.teks}</p><time>{lengkapWib(m.waktu)}</time></li>

@@ -23,8 +23,8 @@ export function Thumb({ m, src }: { m: MediaRingkas; src?: string }) {
     : <img src={s} alt={m.nama_asli} loading="lazy" />;
 }
 
-export function Editor({ d, pustaka, terlarang, tersambung, akun, saudara, saran }: {
-  d: DrafEditor; pustaka: MediaRingkas[]; terlarang: string[]; tersambung: boolean; akun: string; saudara: Saudara[]; saran: SaranWaktu[];
+export function Editor({ d, brand, pustaka, terlarang, tersambung, akun, saudara, saran }: {
+  d: DrafEditor; brand: number; pustaka: MediaRingkas[]; terlarang: string[]; tersambung: boolean; akun: string; saudara: Saudara[]; saran: SaranWaktu[];
 }) {
   const [teks, setTeks] = useState(d.teks);
   const [media, setMedia] = useState(d.media);
@@ -111,7 +111,7 @@ export function Editor({ d, pustaka, terlarang, tersambung, akun, saudara, saran
                 ))}
               </ul>
             )}
-            <Unggah luas={!media.length} selesai={(m) => setMedia((l) => [...l, m])} />
+            <Unggah brand={brand} luas={!media.length} selesai={(m) => setMedia((l) => [...l, m])} />
             {media.length > 0 && tanpaMedia.length > 0 && (
               <button className="teks" name="aksi" value="bagikan-media">Pakai juga di {sebut(tanpaMedia)}</button>
             )}

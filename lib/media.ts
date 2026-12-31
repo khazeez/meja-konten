@@ -4,6 +4,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import sharp from "sharp";
+import { ambilBrand } from "./brand";
 import { q } from "./db";
 import { env } from "./env";
 import { Galat } from "./galat";
@@ -20,9 +21,9 @@ const IG_MAKS = 1.91;
 
 export type Media = MediaRingkas & { ukuran: string; lebar: number | null; tinggi: number | null; dibuat_pada: Date; dipakai: number };
 
-export const daftarMedia = (limit = 200) => q<Media>(
+export const daftarMedia = (brandId: number, limit = 200) => q<Media>(
   `select m.*, (select count(*)::int from draf_media d where d.media_id = m.id) dipakai
-   from media m order by dibuat_pada desc limit $1`, [limit]);
+   from media m where brand_id = $1 order by dibuat_pada desc limit $2`, [brandId, limit]);
 
 export const terlaluBesar = () => new Galat(`Ukuran berkas melebihi ${maksBerkas() / MB} MB.`);
 
@@ -34,7 +35,8 @@ function ekstensiVideo(kepala: Buffer): "mp4" | "mov" | null {
 }
 
 /** Unggahan lewat server, untuk penyimpanan di disk. */
-export async function simpanMedia(aliran: ReadableStream<Uint8Array>, namaAsli: string): Promise<MediaRingkas> {
+export async function simpanMedia(brandId: number, aliran: ReadableStream<Uint8Array>, namaAsli: string): Promise<MediaRingkas> {
+  await ambilBrand(brandId);
   await mkdir(path.resolve(env.mediaDir), { recursive: true });
   const nama = acak(18);
   const sementara = gudang.lokasi(`.${nama}.unggah`);
@@ -60,27 +62,28 @@ export async function simpanMedia(aliran: ReadableStream<Uint8Array>, namaAsli: 
     const ext = ekstensiVideo(kepala);
     if (ext) {
       await rename(sementara, gudang.lokasi(`${nama}.${ext}`));
-      return await catat(`${nama}.${ext}`, null, namaAsli, "video", total);
+      return await catat(brandId, `${nama}.${ext}`, null, namaAsli, "video", total);
     }
     if (total > MAKS_FOTO) throw new Galat("Ukuran foto melebihi 40 MB.");
-    return await simpanFoto(sementara, nama, namaAsli);
+    return await simpanFoto(brandId, sementara, nama, namaAsli);
   } finally {
     await rm(sementara, { force: true });
   }
 }
 
 /** Menyelesaikan unggahan yang dikirim browser langsung ke Supabase. */
-export async function terimaUnggahan(id: string, namaAsli: string): Promise<MediaRingkas> {
+export async function terimaUnggahan(brandId: number, id: string, namaAsli: string): Promise<MediaRingkas> {
   const nama = acak(18);
   try {
+    await ambilBrand(brandId);
     const [kepala, ukuran] = await Promise.all([gudang.bacaKepala(id), gudang.info(id)]);
     const ext = ekstensiVideo(kepala);
     if (ext) {
       await gudang.pindah(id, `${nama}.${ext}`);
-      return await catat(`${nama}.${ext}`, null, namaAsli, "video", ukuran);
+      return await catat(brandId, `${nama}.${ext}`, null, namaAsli, "video", ukuran);
     }
     if (ukuran > MAKS_FOTO) throw new Galat("Ukuran foto melebihi 40 MB.");
-    const hasil = await simpanFoto(await gudang.unduh(id), nama, namaAsli);
+    const hasil = await simpanFoto(brandId, await gudang.unduh(id), nama, namaAsli);
     await gudang.hapus([id]);
     return hasil;
   } catch (e) {
@@ -89,7 +92,7 @@ export async function terimaUnggahan(id: string, namaAsli: string): Promise<Medi
   }
 }
 
-async function simpanFoto(sumber: string | Buffer, nama: string, namaAsli: string) {
+async function simpanFoto(brandId: number, sumber: string | Buffer, nama: string, namaAsli: string) {
   // Semua foto menjadi JPEG karena Instagram hanya menerima JPEG. Metadata lokasi ikut terbuang.
   const { data, info } = await sharp(sumber).rotate().resize(2048, 2048, { fit: "inside", withoutEnlargement: true })
     .flatten({ background: "#fff" }).toColourspace("srgb").jpeg({ quality: 88 }).toBuffer({ resolveWithObject: true })
@@ -105,13 +108,13 @@ async function simpanFoto(sumber: string | Buffer, nama: string, namaAsli: strin
     const [w, h] = rasio < IG_MIN ? [Math.ceil(info.height * IG_MIN), info.height] : [info.width, Math.ceil(info.width / IG_MAKS)];
     await gudang.tulis(berkasIg, await sharp(data).resize(w, h, { fit: "contain", background: "#fff" }).jpeg({ quality: 88 }).toBuffer());
   }
-  return catat(`${nama}.jpg`, berkasIg, namaAsli, "gambar", info.size, info.width, info.height);
+  return catat(brandId, `${nama}.jpg`, berkasIg, namaAsli, "gambar", info.size, info.width, info.height);
 }
 
-async function catat(berkas: string, ig: string | null, asli: string, jenis: string, ukuran: number, w?: number, h?: number) {
+async function catat(brandId: number, berkas: string, ig: string | null, asli: string, jenis: string, ukuran: number, w?: number, h?: number) {
   const [m] = await q<MediaRingkas>(
-    `insert into media (berkas, berkas_ig, nama_asli, jenis, ukuran, lebar, tinggi) values ($1,$2,$3,$4,$5,$6,$7)
-     returning id, berkas, berkas_ig, nama_asli, jenis`, [berkas, ig, asli.slice(0, 200), jenis, ukuran, w ?? null, h ?? null]);
+    `insert into media (berkas, berkas_ig, nama_asli, jenis, ukuran, lebar, tinggi, brand_id) values ($1,$2,$3,$4,$5,$6,$7,$8)
+     returning id, berkas, berkas_ig, nama_asli, jenis`, [berkas, ig, asli.slice(0, 200), jenis, ukuran, w ?? null, h ?? null, brandId]);
   return m;
 }
 

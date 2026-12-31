@@ -2,6 +2,8 @@
 import { Logo } from "./Ikon";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { BrandRingkas } from "@/lib/brand";
+import { PilihBrand } from "./PilihBrand";
 
 const MENU = [
   ["/", "Beranda", "M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"],
@@ -11,11 +13,12 @@ const MENU = [
   ["/pengaturan", "Pengaturan", "M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9M15 5v5M9 14v5"],
 ] as const;
 
-export function Nav({ pesan }: { pesan: number }) {
+export function Nav({ pesan, brand }: { pesan: number; brand: { aktif: BrandRingkas; semua: BrandRingkas[] } }) {
   const jalur = usePathname();
   return (
-    <nav className="nav" aria-label="Menu utama">
-      <Logo />
+    <div className="bilah">
+      <header className="atas"><Logo /><PilihBrand {...brand} /></header>
+      <nav className="nav" aria-label="Menu utama">
       {MENU.map(([href, nama, d]) => {
         const aktif = href === "/" ? jalur === "/" : jalur.startsWith(href) || (href === "/konten" && jalur === "/pustaka");
         return (
@@ -26,6 +29,7 @@ export function Nav({ pesan }: { pesan: number }) {
           </Link>
         );
       })}
-    </nav>
+      </nav>
+    </div>
   );
 }

@@ -35,7 +35,7 @@ export default async function Izin({ searchParams }: { searchParams: Promise<Car
       <h1>Izinkan {cek.nama}?</h1>
       <p className="redup">Akses dikirim ke {new URL(cek.p.redirect_uri).host}. Lanjutkan hanya jika kamu baru saja menambahkan konektor ini.</p>
       <ul className="poin">
-        <li>Bisa membaca profil brand, konten, dan DM</li>
+        <li>Bisa membaca profil, konten, dan DM semua brand</li>
         <li>Bisa membuat draf, mengusulkan jadwal, dan menyiapkan balasan</li>
         <li>Tidak bisa menyetujui, menerbitkan, atau mengirim pesan</li>
       </ul>

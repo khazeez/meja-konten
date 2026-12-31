@@ -32,21 +32,21 @@ function kirimBerkas(metode: string, url: string, berkas: File, kepala: Record<s
   });
 }
 
-async function kirim(berkas: File, maju: (p: number) => void): Promise<MediaRingkas> {
+async function kirim(brand: number, berkas: File, maju: (p: number) => void): Promise<MediaRingkas> {
   const { url, id } = await minta("/api/media/mulai", { ukuran: berkas.size });
   if (url) {
     const tipe = berkas.type || TIPE[berkas.name.split(".").pop()?.toLowerCase() ?? ""] || "application/octet-stream";
     await kirimBerkas("PUT", url, berkas, { "content-type": tipe }, maju);
-    return minta("/api/media/selesai", { id, nama: berkas.name });
+    return minta("/api/media/selesai", { id, nama: berkas.name, brand });
   }
   const r = await kirimBerkas("POST", "/api/media", berkas, {
-    "x-nama-berkas": encodeURIComponent(berkas.name), "content-type": "application/octet-stream",
+    "x-nama-berkas": encodeURIComponent(berkas.name), "x-brand": String(brand), "content-type": "application/octet-stream",
   }, maju);
   if (!r) throw new Error(GAGAL);
   return r;
 }
 
-export function Unggah({ selesai, luas }: { selesai?: (m: MediaRingkas) => void; luas?: boolean }) {
+export function Unggah({ brand, selesai, luas }: { brand: number; selesai?: (m: MediaRingkas) => void; luas?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [proses, setProses] = useState("");
@@ -59,7 +59,7 @@ export function Unggah({ selesai, luas }: { selesai?: (m: MediaRingkas) => void;
       const ke = semua.length > 1 ? ` ${i + 1} dari ${semua.length}` : "";
       setProses(`Mengunggah${ke}`);
       try {
-        selesai?.(await kirim(b, (p) => setProses(p === 100 ? `Memproses${ke}` : `Mengunggah${ke}, ${p}%`)));
+        selesai?.(await kirim(brand, b, (p) => setProses(p === 100 ? `Memproses${ke}` : `Mengunggah${ke}, ${p}%`)));
       } catch (e) {
         setGalat(`${b.name}: ${(e as Error).message}`);
         break;

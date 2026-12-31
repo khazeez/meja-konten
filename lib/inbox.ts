@@ -8,7 +8,7 @@ import { meta, MetaGalat } from "./meta/http";
 
 export type PlatformInbox = "instagram" | "facebook";
 export type Percakapan = {
-  id: string; platform: PlatformInbox; peserta_id: string; peserta_nama: string; terakhir_pada: Date; dibaca_pada: Date | null;
+  id: string; brand_id: number; platform: PlatformInbox; peserta_id: string; peserta_nama: string; terakhir_pada: Date; dibaca_pada: Date | null;
   masuk_terakhir: Date | null; cuplikan: string | null; belum_dibaca: boolean; balasan_siap: boolean;
 };
 export type Pesan = { id: string; dari_kita: boolean; teks: string; waktu: Date };
@@ -21,7 +21,8 @@ const PILIH = `select * from (select p.*,
   exists (select 1 from balasan where percakapan_id = p.id and status = 'draf') balasan_siap
   from percakapan p) x`;
 
-export const daftarPercakapan = cache((limit: number = 100) => q<Percakapan>(`${PILIH} order by terakhir_pada desc limit $1`, [limit]));
+export const daftarPercakapan = cache((brandId: number, limit: number = 100) => q<Percakapan>(
+  `${PILIH} where brand_id = $1 order by terakhir_pada desc limit $2`, [brandId, limit]));
 
 export async function ambilPercakapan(id: string) {
   if (!uuidSah(id)) return null;
@@ -43,11 +44,11 @@ type RemotePercakapan = {
 };
 
 export async function sinkronInbox() {
-  const akun = await q<{ platform: PlatformInbox; nama: string }>(
-    `select platform, nama from akun where platform in ('instagram', 'facebook') and kesalahan is null
+  const akun = await q<{ brand_id: number; platform: PlatformInbox; nama: string }>(
+    `select brand_id, platform, nama from akun where platform in ('instagram', 'facebook') and kesalahan is null
        and (inbox_dicek_pada is null or inbox_dicek_pada < now() - interval '5 minutes')`);
   for (const a of akun) {
-    const k = await kredensial(a.platform);
+    const k = await kredensial(a.brand_id, a.platform);
     if (!k) continue;
     try {
       const ig = a.platform === "instagram";
@@ -57,24 +58,24 @@ export async function sinkronInbox() {
           fields: "id,updated_time,participants,messages.limit(20){id,created_time,from,to,message}",
         });
       const kita = (o?: Orang) => !!o && (o.id === k.id || (ig && `@${o.username}` === a.nama));
-      for (const c of r.data) await simpan(a.platform, c, kita);
-      await q("update akun set inbox_dicek_pada = now(), inbox_kesalahan = null where platform = $1", [a.platform]);
+      for (const c of r.data) await simpan(a.brand_id, a.platform, c, kita);
+      await q("update akun set inbox_dicek_pada = now(), inbox_kesalahan = null where brand_id = $1 and platform = $2", [a.brand_id, a.platform]);
     } catch (e) {
       if (!(e instanceof MetaGalat)) throw e;
-      await q("update akun set inbox_dicek_pada = now(), inbox_kesalahan = $2 where platform = $1", [a.platform, e.message]);
+      await q("update akun set inbox_dicek_pada = now(), inbox_kesalahan = $3 where brand_id = $1 and platform = $2", [a.brand_id, a.platform, e.message]);
     }
   }
 }
 
-async function simpan(platform: PlatformInbox, c: RemotePercakapan, kita: (o?: Orang) => boolean) {
+async function simpan(brandId: number, platform: PlatformInbox, c: RemotePercakapan, kita: (o?: Orang) => boolean) {
   const semua = [...(c.participants?.data ?? []), ...(c.messages?.data ?? []).flatMap((m) => [m.from, ...(m.to?.data ?? [])])];
   const lawan = semua.find((o): o is Orang => !!o && !kita(o));
   if (!lawan) return;
   await tx(async (q) => {
     const [{ id }] = await q<{ id: string }>(
-      `insert into percakapan (platform, remote_id, peserta_id, peserta_nama, terakhir_pada) values ($1,$2,$3,$4,$5)
-       on conflict (platform, remote_id) do update set peserta_nama = $4, terakhir_pada = $5 returning id`,
-      [platform, c.id, lawan.id, lawan.username ? `@${lawan.username}` : lawan.name ?? "Tanpa nama", c.updated_time]);
+      `insert into percakapan (platform, remote_id, peserta_id, peserta_nama, terakhir_pada, brand_id) values ($1,$2,$3,$4,$5,$6)
+       on conflict (brand_id, platform, remote_id) do update set peserta_nama = $4, terakhir_pada = $5 returning id`,
+      [platform, c.id, lawan.id, lawan.username ? `@${lawan.username}` : lawan.name ?? "Tanpa nama", c.updated_time, brandId]);
     for (const m of c.messages?.data ?? []) {
       await q("insert into pesan (percakapan_id, remote_id, dari_kita, teks, waktu) values ($1,$2,$3,$4,$5) on conflict do nothing",
         [id, m.id, kita(m.from), m.message || "[Lampiran, buka di aplikasi aslinya]", m.created_time]);
@@ -97,11 +98,11 @@ export async function kirimBalasan(percakapanId: string, teks: string) {
   const isi = teks.trim();
   const data = await ambilPercakapan(percakapanId);
   if (!data) throw new Galat("Percakapan tidak ditemukan.");
-  const { platform, peserta_id, masuk_terakhir } = data.percakapan;
+  const { brand_id, platform, peserta_id, masuk_terakhir } = data.percakapan;
   if (!isi) throw new Galat("Balasan masih kosong.");
   if (platform === "instagram" ? Buffer.byteLength(isi) > 1000 : isi.length > 2000) throw new Galat("Balasan terlalu panjang.");
   if (!bisaDibalas(masuk_terakhir)) throw new Galat("Sudah lewat 24 jam sejak pesan terakhir. Balas lewat aplikasi aslinya.");
-  const k = await kredensial(platform);
+  const k = await kredensial(brand_id, platform);
   if (!k) throw new Galat("Akun belum tersambung.");
 
   const id = await tx(async (q) => {

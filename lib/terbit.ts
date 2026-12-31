@@ -42,7 +42,7 @@ const tunda = (id: string, detik: number) =>
   q("update draf set coba_lagi_pada = now() + $2 * interval '1 second' where id = $1", [id, detik]);
 
 async function majukan(d: Draf) {
-  const k = await kredensial(d.platform);
+  const k = await kredensial(d.brand_id, d.platform);
   if (!k) {
     if (d.kirim_mulai) throw new Berhenti(`Akun ${NAMA[d.platform]} terputus sebelum hasil pengiriman dipastikan.`);
     // Tanpa koneksi, jadwal berfungsi sebagai pengingat untuk posting manual.
@@ -140,7 +140,7 @@ async function tangani(d: Draf, e: unknown) {
   if (m?.pasti) {
     // Penolakan pemeriksaan status tidak membuktikan apa pun tentang pengiriman sebelumnya.
     if (!d.kirim_mulai) await batalKirim(d.id);
-    if (m.tokenMati) await q("update akun set kesalahan = $2 where platform = $1", [d.platform, m.message]);
+    if (m.tokenMati) await q("update akun set kesalahan = $3 where brand_id = $1 and platform = $2", [d.brand_id, d.platform, m.message]);
   }
   const ulang = !(e instanceof Berhenti) && (!m || m.sementara) && d.percobaan < JEDA_ULANG.length;
   if (ulang) {
