@@ -69,7 +69,7 @@ Bila ada beberapa brand, sebutkan namanya ke AI, misalnya "Buatkan konten untuk 
 
 ChatGPT membatasi konektor buatan sendiri menurut paket, dan Gemini membukanya bertahap menurut akun dan wilayah.
 
-Asisten bisa membuat draf, mengusulkan jadwal, dan menyiapkan balasan. Bila kamu memilih **Izinkan** pada **Atur jadwal dan posting** di sebuah sambungan, asisten itu juga bisa menjadwalkan, membatalkan jadwal, dan menerbitkan konten yang sudah kamu setujui. Sambungan baru belum punya izin ini. Tidak ada alat untuk menyetujui konten atau mengirim balasan.
+Asisten bisa membuat draf, mengusulkan jadwal, dan menyiapkan balasan. Bila kamu menggeser sakelar **Boleh atur jadwal dan posting** di sebuah sambungan, asisten itu juga bisa menjadwalkan, membatalkan jadwal, dan menerbitkan konten yang sudah kamu setujui. Sambungan baru belum punya izin ini. Tidak ada alat untuk menyetujui konten atau mengirim balasan.
 
 ## Persetujuan
 

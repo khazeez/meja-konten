@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { aksiBrand, aksiCabut, aksiHapusAplikasi, aksiHapusBrand, aksiIzin, aksiKeluar, aksiPutus } from "@/app/aksi";
+import { aksiBrand, aksiCabut, aksiHapusAplikasi, aksiHapusBrand, aksiKeluar, aksiPutus } from "@/app/aksi";
 import { Form, Salin, TombolYakin } from "@/components/Form";
 import { IkonPlatform, Lambang } from "@/components/Ikon";
+import { SakelarIzin } from "@/components/Sakelar";
 import { ContohCaption, FormAplikasi, FormToken } from "@/components/Pengaturan";
 import { brandAktif } from "@/lib/aktif";
 import { ambilBrand, isiBrand } from "@/lib/brand";
@@ -93,7 +94,8 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
                   <div><strong>{NAMA_ASISTEN[g.id]}</strong><span className="redup kecil">{g.ket}</span></div>
                   {ada.length > 0 && <span className="status terbit">Tersambung</span>}
                 </div>
-                <details><summary>Cara menyambungkan</summary>
+                {ada.map((k) => <Sambungan key={k.id} k={k} />)}
+                <details><summary>{ada.length ? "Sambungkan di perangkat lain" : "Cara menyambungkan"}</summary>
                   <div className="tumpuk rapat">
                     <ol className="langkah">{g.langkah.map((l, n) => <li key={n}><span>{l}</span></li>)}</ol>
                     {g.catatan && <p className="redup kecil">{g.catatan}</p>}
@@ -102,29 +104,14 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
               </li>
             );
           })}
-        </ul>
-        {klien.length > 0 && <section>
-          <div><h2>Yang tersambung</h2><p className="redup">Kamu bisa mengizinkan AI mengatur jadwal dan memposting konten yang sudah kamu setujui. Menyetujui tetap hanya kamu.</p></div>
-          <ul className="daftar">{klien.map((k) => (
-            <li key={k.id} className="tugas">
-              <Form aksi={aksiCabut}>
-                <div className="antara">
-                  <div><strong>{k.nama}</strong><p className="redup kecil">Sejak {lengkapWib(k.dibuat_pada)}</p></div>
-                  <input type="hidden" name="id" value={k.id} />
-                  <TombolYakin label="Putuskan" nama={`Putuskan ${k.nama}`} tanya={`Putuskan ${k.nama}?`} ya="Ya, putuskan" value="cabut" />
-                </div>
-              </Form>
-              <Form aksi={aksiIzin}>
-                <input type="hidden" name="id" value={k.id} />
-                <div className="antara">
-                  <div><span>Atur jadwal dan posting</span><p className="redup kecil">{k.bolehJadwal ? "Diizinkan" : "Belum diizinkan"}</p></div>
-                  {k.bolehJadwal ? <button className="tombol" name="aksi" value="mati">Batalkan izin</button>
-                    : <TombolYakin label="Izinkan" nama={`Izinkan ${k.nama} mengatur jadwal dan posting`} tanya={`${k.nama} boleh memposting konten yang sudah kamu setujui?`} ya="Ya, izinkan" value="nyala" />}
-                </div>
-              </Form>
+          {klien.filter((k) => k.asisten === "ai").map((k) => (
+            <li key={k.id} className="akun-baris">
+              <div className="akun-atas"><Lambang g="pesan" w="merah-muda" /><div><strong>{k.nama}</strong><span className="redup kecil">Asisten lain</span></div><span className="status terbit">Tersambung</span></div>
+              <Sambungan k={k} />
             </li>
-          ))}</ul>
-        </section>}
+          ))}
+        </ul>
+        <p className="redup kecil">Asisten AI bisa menulis draf. Menyetujui konten dan mengirim balasan pesan tetap hanya kamu.</p>
       </>}
 
       {bagian === "akun" && <section key={b.id}>
@@ -168,6 +155,21 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         </div>
       </section>}
       <form action={aksiKeluar}><button className="tombol">Keluar dari aplikasi</button></form>
+    </div>
+  );
+}
+
+function Sambungan({ k }: { k: Awaited<ReturnType<typeof klienAktif>>[number] }) {
+  return (
+    <div className="sambungan">
+      <SakelarIzin id={k.id} nama={k.nama} nyala={k.bolehJadwal} />
+      <details><summary>Kelola</summary>
+        <Form aksi={aksiCabut}>
+          <input type="hidden" name="id" value={k.id} />
+          <div className="antara"><span className="redup kecil">{k.nama}, tersambung sejak {lengkapWib(k.dibuat_pada)}</span>
+            <TombolYakin label="Putuskan sambungan" nama={`Putuskan ${k.nama}`} tanya={`Putuskan ${k.nama}?`} ya="Ya, putuskan" value="cabut" /></div>
+        </Form>
+      </details>
     </div>
   );
 }

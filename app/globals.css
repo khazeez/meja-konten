@@ -313,6 +313,18 @@ form > .galat { margin-top: 12px; }
 .asisten .ada small { color: var(--aksen); font-weight: 620; }
 @media (max-width: 560px) { .asisten a { flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 12px; } .asisten small { font-size: .8rem; } }
 
+.sambungan { margin-left: 50px; padding-top: 10px; }
+.sakelar { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 52px; padding: 6px 0; font: inherit; text-align: left; color: inherit; background: none; border: 0; cursor: pointer; }
+.sakelar-isi { display: grid; min-width: 0; }
+.sakelar-isi strong { font-size: .95rem; }
+.sakelar-rel { position: relative; flex: none; width: 46px; height: 26px; border-radius: 13px; background: var(--tepi); transition: background .18s; }
+.sakelar-rel::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .18s; }
+.sakelar[aria-checked=true] .sakelar-rel { background: var(--aksen); }
+.sakelar[aria-checked=true] .sakelar-rel::after { transform: translateX(20px); background: var(--di-aksen); }
+.sakelar:disabled { opacity: 1; cursor: progress; }
+.hanya-pembaca { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 560px) { .sambungan { margin-left: 0; } }
+
 /* Persetujuan */
 .status.ditolak { background: var(--lapis); color: var(--redup); }
 .tunggu { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: color-mix(in srgb, var(--jingga) 7%, var(--kertas)); border: 1px solid color-mix(in srgb, var(--jingga) 30%, transparent); border-radius: var(--r); color: inherit; text-decoration: none; }
@@ -391,7 +403,7 @@ form > .galat { margin-top: 12px; }
   .topik { min-height: 64px; padding-block: 11px; }
   .topik-media { width: 40px; height: 40px; }
   .topik > .ikon, .akun-atas .ikon { width: 30px; height: 30px; }
-  .akun-baris > details { margin-left: 44px; }
+  .akun-baris > details, .sambungan { margin-left: 44px; }
   .angka { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .mulai ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mulai .redup { font-size: .84rem; }
