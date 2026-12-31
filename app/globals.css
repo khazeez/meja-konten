@@ -301,8 +301,9 @@ form > .galat { margin-top: 12px; }
 
 .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 640; font-size: 1.02rem; letter-spacing: -.02em; }
 .logo svg { width: 28px; height: 28px; }
-.logo rect { fill: #1170b8; }
-.logo path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; }
+.logo rect { fill: #0f74bf; }
+.logo path { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; }
+.logo .muda { stroke: #9bd6fd; }
 .ikon { width: 24px; height: 24px; flex: none; fill: none; stroke: var(--di-ikon); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .ikon .alas { stroke: none; }
 .ikon.instagram .alas { fill: var(--instagram); } .ikon.facebook .alas { fill: var(--facebook); } .ikon.threads .alas { fill: var(--threads); }

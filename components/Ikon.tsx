@@ -25,7 +25,7 @@ export const Lambang = ({ g, w }: { g: keyof typeof GAMBAR; w?: "jingga" | "hija
 );
 export const Logo = () => (
   <span className="logo">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" /><path d="M8.5 10.5h15M8.5 16h15M8.5 21.5h8" /></svg>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8.5" /><path d="M7 24V12.2a4.5 4.5 0 0 1 9 0V24" /><path className="muda" d="M16 24V12.2a4.5 4.5 0 0 1 9 0V24" /></svg>
     Meja Konten
   </span>
 );
