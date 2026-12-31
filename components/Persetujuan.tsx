@@ -1,17 +1,19 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useState, type ReactNode } from "react";
 import { aksiPersetujuan, type Hasil } from "@/app/aksi";
 import { NAMA, type Platform } from "@/lib/platform";
 import { Pesan } from "./Form";
 import { IkonPlatform } from "./Ikon";
+import { PostingSekarang } from "./Posting";
 import { kabari } from "./Toast";
 
 export type Usulan = {
   id: string; versi: number; topik: string; platform: Platform; href: string; salah: string[]; catatan: string | null;
-  jadwal: string; lewat: string | null; tersambung: boolean; pratinjau: ReactNode;
+  jadwal: string; lewat: string | null; tersambung: boolean; akun: string; pratinjau: ReactNode;
 };
-type Putusan = "setujui" | "revisi" | "tolak" | "pulihkan";
+type Putusan = "setujui" | "sekarang" | "revisi" | "tolak" | "pulihkan";
 
 export function DaftarPersetujuan({ brand, tunggu, revisi, ditolak }: { brand: number; tunggu: Usulan[]; revisi: Usulan[]; ditolak: Usulan[] }) {
   const [centang, setCentang] = useState<string[]>([]);
@@ -19,20 +21,25 @@ export function DaftarPersetujuan({ brand, tunggu, revisi, ditolak }: { brand: n
   /** Draf yang sedang ditulisi catatan revisi. */
   const [tulis, setTulis] = useState<string[]>([]);
   const [catatan, setCatatan] = useState("");
+  const router = useRouter();
   const [h, kirim, jalan] = useActionState(async (s: Hasil, f: FormData) => {
     const r = await aksiPersetujuan(s, f);
     if (r.ok) { kabari(r.ok); setCentang([]); setTulis([]); setCatatan(""); }
+    const lanjut = f.get("lanjut");
+    if (r.ok && lanjut) router.push(String(lanjut));
     return r;
   }, {});
 
   const pilih = tunggu.filter((u) => centang.includes(u.id));
   const waktu = (u: Usulan) => jadwal[u.id] ?? u.jadwal;
-  const putuskan = (aksi: Putusan, l: Usulan[]) => {
+  const putuskan = (aksi: Putusan, l: Usulan[], sendiri?: boolean) => {
     const f = new FormData();
     f.set("brand", String(brand));
     f.set("aksi", aksi);
     f.set("catatan", catatan);
-    for (const u of l) { f.append("draf", `${u.id}:${u.versi}`); f.set(`jadwal-${u.id}`, waktu(u)); }
+    for (const u of l) { f.append("draf", `${u.id}:${u.versi}`); f.set(`jadwal-${u.id}`, sendiri ? "" : waktu(u)); }
+    // Posting sendiri dilanjutkan di halaman kontennya, tempat tulisan dan fotonya bisa disalin.
+    if (sendiri) f.set("lanjut", l[0].href);
     startTransition(() => kirim(f));
   };
   const mulaiTulis = (l: Usulan[]) => { setTulis(l.map((u) => u.id)); setCatatan(""); };
@@ -71,6 +78,7 @@ export function DaftarPersetujuan({ brand, tunggu, revisi, ditolak }: { brand: n
               {!banyak && tulis[0] === u.id ? formCatatan([u]) : (
                 <div className="baris usulan-aksi">
                   <button type="button" className="tombol utama" disabled={u.salah.length > 0} onClick={() => putuskan("setujui", [u])}>{waktu(u) ? "Setujui dan jadwalkan" : "Setujui"}</button>
+                  <PostingSekarang p={u.platform} akun={u.akun} tersambung={u.tersambung} mati={u.salah.length > 0} pilih={(cara) => putuskan(cara, [u], cara === "setujui")} />
                   <button type="button" className="tombol" onClick={() => mulaiTulis([u])}>Minta revisi</button>
                   <button type="button" className="tombol" onClick={() => putuskan("tolak", [u])}>Tolak</button>
                   <Link className="kecil" href={u.href}>Ubah sendiri</Link>

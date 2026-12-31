@@ -2,8 +2,9 @@
 import { useActionState, useEffect, useState } from "react";
 import { aksiSimpanDraf } from "@/app/aksi";
 import { alasanDitahan, BATAS_TEKS, hitungKarakter, NAMA, type MediaRingkas, type Platform, type Status } from "@/lib/platform";
-import { kirimForm, Pesan, Salin, TombolYakin } from "./Form";
+import { kirimForm, Pesan, Salin } from "./Form";
 import { useKotor } from "./PapanDraf";
+import { PostingSekarang } from "./Posting";
 import { kabari } from "./Toast";
 import { Unggah } from "./Unggah";
 
@@ -128,14 +129,13 @@ export function Editor({ d, brand, pustaka, terlarang, tersambung, akun, saudara
           <fieldset className="polos">
             <legend className="label">Kapan terbit?</legend>
             <div className="chip-baris">
-              {tersambung && <Chip nama={d.id} nilai="sekarang" pilih={waktu} ubah={setWaktu}>Sekarang</Chip>}
               {saran.map((s) => <Chip key={s.nilai} nama={d.id} nilai={s.nilai} pilih={waktu} ubah={setWaktu}>{s.label}</Chip>)}
               <Chip nama={d.id} nilai="sendiri" pilih={waktu} ubah={setWaktu}>Pilih waktu</Chip>
             </div>
             {waktu === "sendiri"
               ? <input className="waktu" type="datetime-local" name="jadwal" aria-label="Tanggal dan jam (WIB)" value={sendiri} onChange={(e) => setSendiri(e.target.value)} />
               : <input type="hidden" name="jadwal" value={jadwal} />}
-            {ikut.length > 0 && waktu !== "sekarang" && (
+            {ikut.length > 0 && (
               <label className="centang"><input type="checkbox" name="ikut" value={ikut.map((s) => `${s.id}:${s.versi}`).join()} /> Jadwalkan {sebut(ikut)} juga di waktu ini</label>
             )}
             {!tersambung && <p className="redup kecil">Akun {NAMA[p]} belum tersambung. Saat waktunya tiba, kamu diingatkan di Beranda untuk menerbitkannya sendiri.</p>}
@@ -144,9 +144,8 @@ export function Editor({ d, brand, pustaka, terlarang, tersambung, akun, saudara
           {berubah && ["disetujui", "terjadwal"].includes(d.status) && <p className="peringatan">Isinya berubah dari yang kamu setujui. Menyimpan akan membatalkan jadwal; Jadwalkan berarti menyetujui isi yang baru.</p>}
           {salah.length > 0 && <ul className={kosong ? "redup kecil" : "peringatan"}>{salah.map((s) => <li key={s}>{s}</li>)}</ul>}
             <div className="baris aksi-utama">
-              {waktu === "sekarang"
-                ? <TombolYakin className="tombol utama" label="Terbitkan sekarang" tanya={`Terbit ke ${akun}?`} ya="Ya, terbitkan" value="sekarang" mati={salah.length > 0} />
-                : <button className="tombol utama" name="aksi" value="jadwalkan" disabled={salah.length > 0 || !jadwal}>{d.status === "terjadwal" && !berubah ? "Simpan jadwal" : d.status === "draf" || berubah ? "Setujui dan jadwalkan" : "Jadwalkan"}</button>}
+              <button className="tombol utama" name="aksi" value="jadwalkan" disabled={salah.length > 0 || !jadwal}>{d.status === "terjadwal" && !berubah ? "Simpan jadwal" : d.status === "draf" || berubah ? "Setujui dan jadwalkan" : "Jadwalkan"}</button>
+              {(tersambung || berubah || d.status !== "disetujui") && <PostingSekarang p={p} akun={akun} tersambung={tersambung} mati={salah.length > 0} />}
               {berubah && <button className="tombol" name="aksi" value="simpan">Simpan dulu</button>}
             </div>
         </fieldset>

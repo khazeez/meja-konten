@@ -18,6 +18,7 @@ export default async function Persetujuan() {
   // Draf kosong belum bisa dinilai, jadi tetap di halaman Konten saja.
   const draf = semua.filter((d) => d.teks.trim() || d.media.length);
   const kini = Date.now();
+  const nama = (d: Draf) => akun.find((a) => a.platform === d.platform)?.nama ?? (brand.nama || NAMA[d.platform]);
   const isi = (d: Draf) => {
     const lewat = !!d.usulan_jadwal && d.usulan_jadwal.getTime() <= kini;
     return {
@@ -25,8 +26,8 @@ export default async function Persetujuan() {
       salah: alasanDitahan(d.platform, d.teks, d.media, brand.kata_terlarang), catatan: d.catatan_revisi,
       jadwal: d.usulan_jadwal && !lewat ? keInputWib(d.usulan_jadwal) : "",
       lewat: lewat ? lengkapWib(d.usulan_jadwal!) : null,
-      tersambung: akun.some((a) => a.platform === d.platform),
-      pratinjau: <Pratinjau p={d.platform} teks={d.teks} media={d.media} akun={akun.find((a) => a.platform === d.platform)?.nama ?? (brand.nama || NAMA[d.platform])} />,
+      tersambung: akun.some((a) => a.platform === d.platform), akun: nama(d),
+      pratinjau: <Pratinjau p={d.platform} teks={d.teks} media={d.media} akun={nama(d)} />,
     };
   };
   const pilih = (f: (d: Draf) => boolean) => draf.filter(f).map(isi);

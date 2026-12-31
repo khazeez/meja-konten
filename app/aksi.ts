@@ -100,6 +100,7 @@ export async function aksiPersetujuan(_: Hasil, f: FormData): Promise<Hasil> {
         if (mau && !waktu) throw new Galat("Jadwalnya tidak terbaca. Pilih ulang.");
         await K.setujuiDraf(b, id, v, waktu);
       } },
+      sekarang: { kata: "masuk antrean, terbit dalam beberapa saat", fn: (id: string, v: number) => K.setujuiDraf(b, id, v, new Date()) },
       revisi: { kata: "dikirim untuk direvisi", fn: (id: string, v: number) => K.mintaRevisi(b, id, v, teks(f, "catatan")) },
       tolak: { kata: "ditolak", fn: (id: string, v: number) => K.tolakDraf(b, id, v) },
       pulihkan: { kata: "dipulihkan", fn: (id: string, v: number) => K.pulihkanDraf(b, id, v) },

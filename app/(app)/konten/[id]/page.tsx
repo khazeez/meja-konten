@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { aksiDraf } from "@/app/aksi";
 import { Editor, Pratinjau, type SaranWaktu } from "@/components/Editor";
-import { Form, TombolYakin } from "@/components/Form";
+import { Form, Salin, TombolYakin } from "@/components/Form";
 import { HapusKonten } from "@/components/Kartu";
 import { PapanDraf } from "@/components/PapanDraf";
 import { IkutBrand } from "@/components/PilihBrand";
@@ -16,7 +16,7 @@ import { ambilKonten, riwayatDraf, uuidSah, type Draf } from "@/lib/konten";
 import { daftarMedia } from "@/lib/media";
 import { angkaPenuh } from "@/lib/angka";
 import { angkaKonten } from "@/lib/statistik";
-import { alasanDitahan, NAMA } from "@/lib/platform";
+import { alasanDitahan, NAMA, type Platform } from "@/lib/platform";
 import { geserHari, jamWib, keInputWib, lengkapWib, tanggalWib } from "@/lib/waktu";
 
 export const metadata = { title: "Ubah konten" };
@@ -62,6 +62,7 @@ export default async function Detail({ params, searchParams }: { params: Promise
               {d.status === "terjadwal" && <p className="sukses">Akan terbit <strong>{lengkapWib(d.jadwal!)} WIB</strong></p>}
               {d.status === "memproses" && <p className="sukses">Sedang dikirim ke {NAMA[d.platform]}.</p>}
               {d.status === "disetujui" && <p className="sukses">{d.jadwal ? `Diingatkan ${lengkapWib(d.jadwal)} WIB` : "Disetujui, tapi belum dijadwalkan."}</p>}
+              {d.status === "disetujui" && !a && <PostingSendiri d={d} />}
               {d.status === "terbit" && <p className="sukses">Terbit {lengkapWib(d.terbit_pada!)} WIB{d.permalink && <>. <a href={d.permalink} target="_blank" rel="noreferrer">Lihat postingan</a></>}</p>}
               {d.status === "terbit" && <AngkaPos a={angka.find((x) => x.draf_id === d.id)} otomatis={!!d.remote_id && !!a} />}
               {d.catatan_revisi && <p className="peringatan"><strong>Catatan revisimu:</strong> {d.catatan_revisi}</p>}
@@ -77,7 +78,7 @@ export default async function Detail({ params, searchParams }: { params: Promise
                   }} />
               ) : <Pratinjau p={d.platform} teks={d.teks} media={d.media} akun={nama} />}
               <details className="lainnya"><summary>Opsi lain</summary>
-              <Tindakan d={d} />
+              <Tindakan d={d} tersambung={!!a} />
               {log.length > 0 && (
                 <><h3>Riwayat</h3><ul className="riwayat">{log.map((r, i) => <li key={i}><time>{lengkapWib(r.waktu)}</time> {r.kejadian}{r.pelaku && <span className="redup"> · {r.pelaku}</span>}</li>)}</ul></>
               )}
@@ -132,14 +133,35 @@ function Perbaiki({ d, pasti }: { d: Draf; pasti: boolean }) {
   );
 }
 
-function Tindakan({ d }: { d: Draf }) {
+const SITUS: Record<Platform, string> = { instagram: "https://www.instagram.com/", facebook: "https://www.facebook.com/", threads: "https://www.threads.com/" };
+
+/** Untuk akun yang belum tersambung: semua yang dibutuhkan untuk memosting dengan tangan. */
+function PostingSendiri({ d }: { d: Draf }) {
+  return (
+    <Form aksi={aksiDraf} className="posting">
+      <input type="hidden" name="id" value={d.id} />
+      <p><strong>Posting sendiri ke {NAMA[d.platform]}</strong></p>
+      <p className="redup kecil">Salin tulisannya{d.media.length > 0 && ", simpan fotonya"}, lalu posting di {NAMA[d.platform]}. Setelah itu tandai di sini.</p>
+      <div className="baris">
+        <Salin teks={d.teks} label="Salin tulisan" />
+        {d.media.map((m, i) => (
+          <a key={m.id} className="tombol" href={`/media/${d.platform === "instagram" && m.berkas_ig ? m.berkas_ig : m.berkas}`} target="_blank" rel="noreferrer">Buka {m.jenis === "video" ? "video" : "foto"}{d.media.length > 1 && ` ${i + 1}`}</a>
+        ))}
+        <a className="tombol" href={SITUS[d.platform]} target="_blank" rel="noreferrer">Buka {NAMA[d.platform]}</a>
+        <button className="tombol" name="aksi" value="tandai-terbit">Sudah saya posting</button>
+      </div>
+    </Form>
+  );
+}
+
+function Tindakan({ d, tersambung }: { d: Draf; tersambung: boolean }) {
   if (d.status === "memproses") return null;
   return (
     <Form aksi={aksiDraf}>
       <input type="hidden" name="id" value={d.id} />
       <input type="hidden" name="konten" value={d.konten_id} />
       <div className="baris">
-        {d.status === "disetujui" && <button className="tombol" name="aksi" value="tandai-terbit">Tandai sudah terbit</button>}
+        {d.status === "disetujui" && tersambung && <button className="tombol" name="aksi" value="tandai-terbit">Tandai sudah terbit</button>}
         {["disetujui", "terjadwal"].includes(d.status) && <button className="tombol" name="aksi" value="ke-draf">Batalkan jadwal</button>}
         <TombolYakin label={`Hapus versi ${NAMA[d.platform]} saja`} tanya={d.status === "terbit" ? "Hapus catatan ini? Postingan aslinya tetap ada." : "Hapus versi ini?"} ya="Ya, hapus" value="hapus" />
       </div>
