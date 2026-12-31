@@ -4,6 +4,7 @@ import { Form, Salin } from "@/components/Form";
 import { IkonPlatform, Lambang } from "@/components/Ikon";
 import { Cap, KartuTopik, perTopik } from "@/components/Kartu";
 import { semuaAkun } from "@/lib/akun";
+import { ASISTEN, NAMA_ASISTEN } from "@/lib/asisten";
 import { wajibMasuk } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { daftarPercakapan } from "@/lib/inbox";
@@ -79,6 +80,21 @@ export default async function Beranda() {
           ))}</ol>
         </section>
       )}
+
+      <section>
+        <div className="antara"><h2>Asisten AI</h2><Link href="/pengaturan?bagian=ai" className="kecil">{klien.length ? "Kelola" : "Sambungkan"}</Link></div>
+        <ul className="asisten">
+          {ASISTEN.map(([id, w]) => {
+            const ada = klien.some((k) => k.asisten === id);
+            return (
+              <li key={id}><Link href="/pengaturan?bagian=ai" className={ada ? "ada" : ""}>
+                <Lambang g={ada ? "cek" : "pesan"} w={w} /><span><strong>{NAMA_ASISTEN[id]}</strong><small>{ada ? "Tersambung" : "Belum tersambung"}</small></span>
+              </Link></li>
+            );
+          })}
+        </ul>
+        {klien.some((k) => k.asisten === "ai") && <p className="redup kecil">Tersambung juga: {[...new Set(klien.filter((k) => k.asisten === "ai").map((k) => k.nama))].join(", ")}</p>}
+      </section>
 
       <div className="dua">
       <section>

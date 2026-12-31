@@ -285,6 +285,15 @@ form > .galat { margin-top: 12px; }
 .ikon .alas { stroke: none; }
 .ikon.instagram .alas { fill: var(--instagram); } .ikon.facebook .alas { fill: var(--facebook); } .ikon.threads .alas { fill: var(--threads); }
 
+.asisten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--garis); border-radius: var(--r); box-shadow: var(--bayang); overflow: hidden; }
+.asisten a { display: flex; align-items: center; gap: 14px; height: 100%; padding: 14px 18px; background: var(--kertas); color: inherit; text-decoration: none; }
+.asisten a:hover { background: var(--lapis); }
+.asisten a:focus-visible { outline-offset: -3px; }
+.asisten a > span:last-child { display: grid; min-width: 0; line-height: 1.4; }
+.asisten small { font-size: .84rem; color: var(--redup); }
+.asisten .ada small { color: var(--aksen); font-weight: 620; }
+@media (max-width: 560px) { .asisten a { flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 12px; } .asisten small { font-size: .8rem; } }
+
 /* Persiapan awal */
 .lambang { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 9px; background: color-mix(in srgb, var(--w) 14%, var(--kertas)); color: var(--w); }
 .lambang svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
