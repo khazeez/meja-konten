@@ -1,11 +1,12 @@
 import { kredensial } from "./akun";
 import { q } from "./db";
-import { catatRiwayat, PILIH_DRAF, type Draf } from "./konten";
+import { alasanTidakBolehTerbit, catatRiwayat as catat, PILIH_DRAF, SISTEM, type Draf } from "./konten";
 import { MetaGalat } from "./meta/http";
 import { ambilPermalink, AWALAN_ANAK, facebook, penerbitContainer, type Kiriman, type Kredensial } from "./meta/penerbit";
 import { urlPublik } from "./gudang";
 import { NAMA } from "./platform";
 
+const catatRiwayat = (sumber: typeof q, id: string, kejadian: string) => catat(sumber, id, kejadian, SISTEM);
 const JEDA_ULANG = [60, 300, 900]; // detik
 const MAKS_TUNGGU_MEDIA = 20 * 60_000;
 const TERLEWAT = 6 * 3_600_000;
@@ -41,7 +42,15 @@ export async function prosesTerbit() {
 const tunda = (id: string, detik: number) =>
   q("update draf set coba_lagi_pada = now() + $2 * interval '1 second' where id = $1", [id, detik]);
 
+/** Persetujuan diperiksa ulang ke database, bukan dari status yang tadi dibaca. */
+async function pastikanDisetujui(id: string) {
+  const sebab = await alasanTidakBolehTerbit(id);
+  if (sebab) throw new Berhenti(sebab);
+}
+
 async function majukan(d: Draf) {
+  // Yang sudah telanjur dikirim tetap harus dipastikan hasilnya, jadi tidak dihentikan di sini.
+  if (!d.kirim_mulai) await pastikanDisetujui(d.id);
   const k = await kredensial(d.brand_id, d.platform);
   if (!k) {
     if (d.kirim_mulai) throw new Berhenti(`Akun ${NAMA[d.platform]} terputus sebelum hasil pengiriman dipastikan.`);
@@ -120,7 +129,11 @@ async function lewatContainer(d: Draf, k: Kredensial, isi: Kiriman, p: (typeof p
   await selesai(d, k, await p.terbitkan(k, d.container_id));
 }
 
-const mulaiKirim = (id: string) => q("update draf set kirim_mulai = now() where id = $1", [id]);
+/** Selalu dipanggil tepat sebelum perintah terbit. */
+const mulaiKirim = async (id: string) => {
+  await pastikanDisetujui(id);
+  await q("update draf set kirim_mulai = now() where id = $1", [id]);
+};
 const batalKirim = (id: string) => q("update draf set kirim_mulai = null where id = $1", [id]);
 
 async function selesai(d: Draf, k: Kredensial, remoteId: string | null) {

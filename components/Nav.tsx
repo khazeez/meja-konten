@@ -20,7 +20,7 @@ export function Nav({ pesan, brand }: { pesan: number; brand: { aktif: BrandRing
       <header className="atas"><Logo /><PilihBrand {...brand} /></header>
       <nav className="nav" aria-label="Menu utama">
       {MENU.map(([href, nama, d]) => {
-        const aktif = href === "/" ? jalur === "/" : jalur.startsWith(href) || (href === "/konten" && jalur === "/pustaka");
+        const aktif = href === "/" ? jalur === "/" : jalur.startsWith(href) || (href === "/konten" && ["/pustaka", "/persetujuan"].includes(jalur));
         return (
           <Link key={href} href={href} aria-current={aktif ? "page" : undefined}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>

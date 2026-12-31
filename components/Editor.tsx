@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useEffect, useState } from "react";
 import { aksiSimpanDraf } from "@/app/aksi";
-import { BATAS_TEKS, hitungKarakter, kataTerlarangDalam, NAMA, periksa, type MediaRingkas, type Platform, type Status } from "@/lib/platform";
+import { alasanDitahan, BATAS_TEKS, hitungKarakter, NAMA, type MediaRingkas, type Platform, type Status } from "@/lib/platform";
 import { kirimForm, Pesan, Salin, TombolYakin } from "./Form";
 import { useKotor } from "./PapanDraf";
 import { kabari } from "./Toast";
@@ -40,8 +40,7 @@ export function Editor({ d, brand, pustaka, terlarang, tersambung, akun, saudara
   const { kotor, tandai } = useKotor();
   const { platform: p } = d;
   const n = hitungKarakter(p, teks);
-  const salah = periksa(p, teks, media);
-  const kena = kataTerlarangDalam(teks, terlarang);
+  const salah = alasanDitahan(p, teks, media, terlarang);
   const berubah = teks !== d.teks || media.map((m) => m.id).join() !== d.media.map((m) => m.id).join();
   const kosong = !teks.trim() && !media.length;
   const jadwal = waktu === "sendiri" ? sendiri : waktu;
@@ -79,7 +78,6 @@ export function Editor({ d, brand, pustaka, terlarang, tersambung, akun, saudara
             </div>
             <textarea id={`t-${d.id}`} name="teks" value={teks} rows={7} placeholder="Tulis di sini" onChange={(e) => setTeks(e.target.value)} />
             <p className={n > BATAS_TEKS[p] ? "hitung lebih" : "hitung"}>{n} dari {BATAS_TEKS[p].toLocaleString("id-ID")} karakter</p>
-            {kena.length > 0 && <p className="peringatan">Ada kata yang kamu larang: {kena.join(", ")}</p>}
             {d.pembuka_lain.length > 0 && (
               <details>
                 <summary>Coba pembuka lain</summary>
@@ -143,11 +141,12 @@ export function Editor({ d, brand, pustaka, terlarang, tersambung, akun, saudara
             {!tersambung && <p className="redup kecil">Akun {NAMA[p]} belum tersambung. Saat waktunya tiba, kamu diingatkan di Beranda untuk menerbitkannya sendiri.</p>}
           </fieldset>
 
+          {berubah && ["disetujui", "terjadwal"].includes(d.status) && <p className="peringatan">Isinya berubah dari yang kamu setujui. Menyimpan akan membatalkan jadwal; Jadwalkan berarti menyetujui isi yang baru.</p>}
           {salah.length > 0 && <ul className={kosong ? "redup kecil" : "peringatan"}>{salah.map((s) => <li key={s}>{s}</li>)}</ul>}
             <div className="baris aksi-utama">
               {waktu === "sekarang"
                 ? <TombolYakin className="tombol utama" label="Terbitkan sekarang" tanya={`Terbit ke ${akun}?`} ya="Ya, terbitkan" value="sekarang" mati={salah.length > 0} />
-                : <button className="tombol utama" name="aksi" value="jadwalkan" disabled={salah.length > 0 || !jadwal}>{d.status === "terjadwal" ? "Simpan jadwal" : "Jadwalkan"}</button>}
+                : <button className="tombol utama" name="aksi" value="jadwalkan" disabled={salah.length > 0 || !jadwal}>{d.status === "terjadwal" && !berubah ? "Simpan jadwal" : d.status === "draf" || berubah ? "Setujui dan jadwalkan" : "Jadwalkan"}</button>}
               {berubah && <button className="tombol" name="aksi" value="simpan">Simpan dulu</button>}
             </div>
         </fieldset>

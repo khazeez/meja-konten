@@ -10,7 +10,7 @@ import { Galat } from "@/lib/galat";
 import { kirimBalasan, siapkanBalasan } from "@/lib/inbox";
 import * as K from "@/lib/konten";
 import { hapusMedia } from "@/lib/media";
-import { cabutKlien } from "@/lib/oauth";
+import { aturIzinKlien, cabutKlien } from "@/lib/oauth";
 import { PLATFORM, type Platform } from "@/lib/platform";
 import { dariWib } from "@/lib/waktu";
 
@@ -82,8 +82,41 @@ export async function aksiSimpanDraf(_: Hasil, f: FormData): Promise<Hasil> {
       : mau === "jadwalkan" ? { jenis: "setujui", jadwal: jadwal(f), ikut: teks(f, "ikut").split(",").filter(Boolean).map((s) => ({ id: s.split(":")[0], versi: Number(s.split(":")[1]) })) }
       : mau === "sekarang" ? { jenis: "setujui", jadwal: new Date() }
       : { jenis: mau === "bagikan-media" ? "bagikan-media" : "simpan" };
-    await K.simpanDraf(teks(f, "id"), Number(f.get("versi")), isi, aksi);
+    if (await K.simpanDraf(teks(f, "id"), Number(f.get("versi")), isi, aksi)) return { ok: "Tersimpan. Isinya berubah, jadi perlu disetujui lagi." };
     return { ok: { setujui: "Disetujui.", jadwalkan: f.get("ikut") ? "Semua dijadwalkan." : "Dijadwalkan.", "bagikan-media": "Foto dipakai di semua versi.", sekarang: "Masuk antrean, terbit dalam beberapa saat." }[mau] ?? "Tersimpan." };
+  });
+}
+
+/** Memutuskan satu atau beberapa draf. Tiap draf diperiksa sendiri; yang tidak bisa dilewati dan disebutkan alasannya. */
+export async function aksiPersetujuan(_: Hasil, f: FormData): Promise<Hasil> {
+  return jalankan(async () => {
+    const pilih = f.getAll("draf").map(String).slice(0, 200).map((s) => { const [id, versi] = s.split(":"); return { id, versi: Number(versi) }; });
+    if (!pilih.length) throw new Galat("Belum ada draf yang dipilih.");
+    const b = brand(f);
+    const putusan = {
+      setujui: { kata: "disetujui", fn: async (id: string, v: number) => {
+        const mau = teks(f, `jadwal-${id}`);
+        const waktu = mau ? dariWib(mau) : null;
+        if (mau && !waktu) throw new Galat("Jadwalnya tidak terbaca. Pilih ulang.");
+        await K.setujuiDraf(b, id, v, waktu);
+      } },
+      revisi: { kata: "dikirim untuk direvisi", fn: (id: string, v: number) => K.mintaRevisi(b, id, v, teks(f, "catatan")) },
+      tolak: { kata: "ditolak", fn: (id: string, v: number) => K.tolakDraf(b, id, v) },
+      pulihkan: { kata: "dipulihkan", fn: (id: string, v: number) => K.pulihkanDraf(b, id, v) },
+    };
+    const mau = teks(f, "aksi");
+    if (!Object.hasOwn(putusan, mau)) throw new Galat("Pilihan tidak dikenal.");
+    const { kata, fn } = putusan[mau as keyof typeof putusan];
+    const gagal: string[] = [];
+    for (const { id, versi } of pilih) {
+      try { await fn(id, versi); } catch (e) {
+        if (!(e instanceof Galat)) throw e;
+        const d = await K.sebutanDraf(id);
+        gagal.push(d ? `${d}: ${e.message}` : e.message);
+      }
+    }
+    const n = pilih.length - gagal.length;
+    return { ...(n && { ok: `${n} draf ${kata}.` }), ...(gagal.length && { galat: `${pilih.length > 1 ? `${gagal.length} dilewati. ` : ""}${gagal.join(" ")}` }) };
   });
 }
 
@@ -158,6 +191,11 @@ export const aksiSambung = async (_: Hasil, f: FormData) => jalankan(async () =>
 });
 export const aksiPutus = async (_: Hasil, f: FormData) => jalankan(async () => {
   await q("delete from akun where brand_id = $1 and platform = $2", [brand(f), platform(f)]);
+});
+export const aksiIzin = async (_: Hasil, f: FormData) => jalankan(async () => {
+  const boleh = teks(f, "aksi") === "nyala";
+  await aturIzinKlien(teks(f, "id"), boleh);
+  return { ok: boleh ? "Penjadwalan oleh AI dinyalakan." : "Penjadwalan oleh AI dimatikan." };
 });
 export const aksiCabut = async (_: Hasil, f: FormData) => jalankan(async () => { await cabutKlien(teks(f, "id")); });
 

@@ -94,20 +94,22 @@ export const tukarRefresh = (token: string, klien: string) => tx(async (q) => {
   return r ? terbitkanToken(q, klien) : null;
 });
 
-/** Asisten pemilik token, atau null bila aksesnya tidak sah. */
-export async function aksesDari(header: string | null): Promise<Asisten | null> {
+export type Akses = { asisten: Asisten; bolehJadwal: boolean };
+/** Asisten pemilik token beserta izinnya, atau null bila aksesnya tidak sah. */
+export async function aksesDari(header: string | null): Promise<Akses | null> {
   const t = header?.match(/^Bearer (.+)$/i)?.[1];
   if (!t) return null;
-  const [k] = await q<{ nama: string; redirect_uris: string[] }>(
-    `select k.nama, k.redirect_uris from oauth_token t join oauth_klien k on k.id = t.klien_id
+  const [k] = await q<{ nama: string; redirect_uris: string[]; boleh_jadwal: boolean }>(
+    `select k.nama, k.redirect_uris, k.boleh_jadwal from oauth_token t join oauth_klien k on k.id = t.klien_id
      where t.hash = $1 and t.jenis = 'akses' and t.kedaluwarsa > now()`, [hash(t)]);
-  return k ? asistenKlien(k) : null;
+  return k ? { asisten: asistenKlien(k), bolehJadwal: k.boleh_jadwal } : null;
 }
 /** Aplikasi di komputer sendiri tidak punya alamat khas, jadi dikenali dari namanya. Hanya untuk label. */
 const asistenKlien = (k: { nama: string; redirect_uris: string[] }): Asisten =>
   k.redirect_uris.map(asistenDari).find((a) => !!a) ?? (/claude/i.test(k.nama) ? "claude" : /gemini/i.test(k.nama) ? "gemini" : /chatgpt|codex/i.test(k.nama) ? "chatgpt" : "ai");
 
-export const klienAktif = async () => (await q<{ id: string; nama: string; redirect_uris: string[]; dibuat_pada: Date }>(
+export const klienAktif = async () => (await q<{ id: string; nama: string; redirect_uris: string[]; dibuat_pada: Date; boleh_jadwal: boolean }>(
   "select * from oauth_klien k where exists (select 1 from oauth_token where klien_id = k.id and kedaluwarsa > now()) order by dibuat_pada desc",
-)).map((k) => ({ id: k.id, asisten: asistenKlien(k), nama: k.redirect_uris.some(asistenDari) ? NAMA_ASISTEN[asistenKlien(k)] : k.nama, dibuat_pada: k.dibuat_pada }));
+)).map((k) => ({ id: k.id, asisten: asistenKlien(k), nama: k.redirect_uris.some(asistenDari) ? NAMA_ASISTEN[asistenKlien(k)] : k.nama, dibuat_pada: k.dibuat_pada, bolehJadwal: k.boleh_jadwal }));
+export const aturIzinKlien = (id: string, boleh: boolean) => q("update oauth_klien set boleh_jadwal = $2 where id = $1", [id, boleh]);
 export const cabutKlien = (id: string) => q("delete from oauth_klien where id = $1", [id]);

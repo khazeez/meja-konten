@@ -14,7 +14,7 @@ import { semuaAkun } from "@/lib/akun";
 import { wajibMasuk } from "@/lib/auth";
 import { ambilKonten, riwayatDraf, uuidSah, type Draf } from "@/lib/konten";
 import { daftarMedia } from "@/lib/media";
-import { NAMA, periksa } from "@/lib/platform";
+import { alasanDitahan, NAMA } from "@/lib/platform";
 import { geserHari, jamWib, keInputWib, lengkapWib, tanggalWib } from "@/lib/waktu";
 
 export const metadata = { title: "Ubah konten" };
@@ -61,11 +61,13 @@ export default async function Detail({ params, searchParams }: { params: Promise
               {d.status === "memproses" && <p className="sukses">Sedang dikirim ke {NAMA[d.platform]}.</p>}
               {d.status === "disetujui" && <p className="sukses">{d.jadwal ? `Diingatkan ${lengkapWib(d.jadwal)} WIB` : "Disetujui, tapi belum dijadwalkan."}</p>}
               {d.status === "terbit" && <p className="sukses">Terbit {lengkapWib(d.terbit_pada!)} WIB{d.permalink && <>. <a href={d.permalink} target="_blank" rel="noreferrer">Lihat postingan</a></>}</p>}
+              {d.catatan_revisi && <p className="peringatan"><strong>Catatan revisimu:</strong> {d.catatan_revisi}</p>}
+              {d.status === "ditolak" && <p className="peringatan">Draf ini kamu tolak. Pulihkan di halaman <Link href="/persetujuan">Persetujuan</Link>.</p>}
               {d.kesalahan && <p className={d.status === "gagal" ? "galat" : "peringatan"}>{d.kesalahan}</p>}
               {d.status === "gagal" && <Perbaiki d={d} pasti={pasti} />}
               {bisaEdit ? (
                 <Editor key={`${d.id}-${d.versi}`} brand={milik} pustaka={pustaka} terlarang={brand.kata_terlarang} tersambung={!!a} akun={nama} saran={saranWaktu(d)}
-                  saudara={draf.filter((x) => x.id !== d.id && x.status === "draf").map((x) => ({ id: x.id, versi: x.versi, platform: x.platform, siap: !periksa(x.platform, x.teks, x.media).length, tanpaMedia: !x.media.length }))}
+                  saudara={draf.filter((x) => x.id !== d.id && x.status === "draf").map((x) => ({ id: x.id, versi: x.versi, platform: x.platform, siap: !alasanDitahan(x.platform, x.teks, x.media, brand.kata_terlarang).length, tanpaMedia: !x.media.length }))}
                   d={{
                     id: d.id, versi: d.versi, platform: d.platform, teks: d.teks, status: d.status, media: d.media, pembuka_lain: d.pembuka_lain,
                     jadwal: waktuAwal(d),
@@ -74,7 +76,7 @@ export default async function Detail({ params, searchParams }: { params: Promise
               <details className="lainnya"><summary>Opsi lain</summary>
               <Tindakan d={d} />
               {log.length > 0 && (
-                <><h3>Riwayat</h3><ul className="riwayat">{log.map((r, i) => <li key={i}><time>{lengkapWib(r.waktu)}</time> {r.kejadian}</li>)}</ul></>
+                <><h3>Riwayat</h3><ul className="riwayat">{log.map((r, i) => <li key={i}><time>{lengkapWib(r.waktu)}</time> {r.kejadian}{r.pelaku && <span className="redup"> · {r.pelaku}</span>}</li>)}</ul></>
               )}
               </details>
             </section>

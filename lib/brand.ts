@@ -12,6 +12,8 @@ export type BrandRingkas = { id: number; nama: string; perlu: number };
 export const daftarBrand = () => q<BrandRingkas>(
   `select b.id, coalesce(nullif(b.nama, ''), 'Brand tanpa nama') nama, (
      (select count(distinct k.id) from konten k join draf d on d.konten_id = k.id where k.brand_id = b.id and d.status = 'gagal')
+     + (select count(*) from draf d join konten k on k.id = d.konten_id where k.brand_id = b.id and d.status = 'draf' and d.catatan_revisi is null
+         and (d.teks ~ '\S' or exists (select 1 from draf_media where draf_id = d.id)))
      + (select count(*) from akun where brand_id = b.id and kesalahan is not null)
      + (select count(*) from percakapan p where p.brand_id = b.id and exists (
          select 1 from pesan where percakapan_id = p.id and not dari_kita and waktu > coalesce(p.dibaca_pada, '-infinity')))
@@ -59,6 +61,8 @@ export async function hapusBrand(id: number) {
     if ((await q("select id from brand order by id for update")).length < 2) throw new Galat("Ini satu-satunya brand, jadi tidak bisa dihapus.");
     const draf = await q<{ status: string }>("select d.status from draf d join konten k on k.id = d.konten_id where k.brand_id = $1 for update of d", [id]);
     if (draf.some((d) => d.status === "memproses")) throw new Galat("Ada konten yang sedang dikirim. Coba lagi sebentar.");
+    await q(`insert into riwayat (draf_id, kejadian, pelaku, brand_id, topik, platform)
+      select d.id, 'Dihapus bersama brand', 'Pemilik', k.brand_id, k.topik, d.platform from draf d join konten k on k.id = d.konten_id where k.brand_id = $1`, [id]);
     await q("delete from konten where brand_id = $1", [id]);
     const m = await q<{ berkas: string; berkas_ig: string | null }>("delete from media where brand_id = $1 returning berkas, berkas_ig", [id]);
     await q("delete from percakapan where brand_id = $1", [id]);

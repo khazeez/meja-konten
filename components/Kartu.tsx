@@ -17,16 +17,18 @@ export function perTopik(draf: Draf[]): Draf[][] {
 }
 
 /** Yang paling butuh perhatian menentukan status satu topik. */
-const URUTAN: Status[] = ["gagal", "draf", "memproses", "terjadwal", "disetujui", "terbit"];
+const URUTAN: Status[] = ["gagal", "draf", "memproses", "terjadwal", "disetujui", "terbit", "ditolak"];
 
 function ringkasan(draf: Draf[], s: Status): string {
   const sama = draf.filter((d) => d.status === s);
   const waktu = (d: Draf) => d.terbit_pada ?? d.jadwal;
   if (s === "gagal") return `${sama.map((d) => NAMA[d.platform]).join(", ")} gagal terbit`;
+  if (s === "ditolak") return "Tidak dipakai";
   if (s === "draf") {
+    if (sama.some((d) => d.catatan_revisi)) return "Kamu minta revisi";
     if (sama.every((d) => !d.teks.trim() && !d.media.length)) return "Belum ada tulisan";
     const kurang = sama.find((d) => periksa(d.platform, d.teks, d.media).length);
-    if (!kurang) return "Siap dijadwalkan";
+    if (!kurang) return "Menunggu persetujuanmu";
     return kurang.platform === "instagram" && !kurang.media.length ? "Instagram butuh foto atau video" : `${NAMA[kurang.platform]} belum lengkap`;
   }
   const awal = sama.map(waktu).filter((w): w is Date => !!w).sort((a, b) => a.getTime() - b.getTime())[0];

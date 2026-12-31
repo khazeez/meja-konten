@@ -48,6 +48,7 @@ export default async function Beranda() {
     { ok: akun.length > 0, g: "tautan", w: "biru", judul: "Sambungkan akun", isi: "Supaya konten terbit sendiri sesuai jadwal.", href: "/pengaturan?bagian=akun" },
   ] as const;
   const beres = siap.filter((s) => s.ok).length;
+  const tunggu = draf.filter((d) => !d.catatan_revisi && (d.teks.trim() || d.media.length)).length;
   const adaTugas = topik.length + manual.length + pesan.length + akunMasalah.length > 0;
 
   return (
@@ -68,6 +69,12 @@ export default async function Beranda() {
         <Link href="/konten?status=terbit"><Lambang g="kirim" w="ungu" /><span>Terbit minggu ini</span><strong>{tampil.filter((x) => x.d.status === "terbit").length}</strong></Link>
         <Link href="/inbox"><Lambang g="pesan" w="merah-muda" /><span>Pesan baru</span><strong>{pesan.length}</strong></Link>
       </nav>
+
+      {tunggu > 0 && (
+        <Link href="/persetujuan" className="tunggu"><Lambang g="cek" w="jingga" />
+          <span><strong>{tunggu} draf menunggu persetujuanmu</strong><span className="redup">Periksa, lalu setujui atau minta revisi.</span></span><span aria-hidden="true">→</span>
+        </Link>
+      )}
 
       {beres < siap.length && (
         <section className="mulai">

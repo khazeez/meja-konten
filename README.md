@@ -69,7 +69,15 @@ Bila ada beberapa brand, sebutkan namanya ke AI, misalnya "Buatkan konten untuk 
 
 ChatGPT membatasi konektor buatan sendiri menurut paket, dan Gemini membukanya bertahap menurut akun dan wilayah.
 
-Asisten hanya bisa membuat draf, mengusulkan jadwal, dan menyiapkan balasan. Tidak ada alat untuk menyetujui atau menerbitkan.
+Asisten bisa membuat draf, mengusulkan jadwal, dan menyiapkan balasan. Bila kamu menyalakan **Jadwalkan dan terbitkan** untuk sebuah sambungan, asisten itu juga bisa menjadwalkan, membatalkan jadwal, dan menerbitkan konten yang sudah kamu setujui. Izin ini mati untuk sambungan baru. Tidak ada alat untuk menyetujui konten atau mengirim balasan.
+
+## Persetujuan
+
+Draf baru muncul di **Konten > Persetujuan**. Kamu bisa menyetujui, meminta revisi dengan catatan, atau menolak, satu per satu atau sekaligus.
+
+- Isi yang disetujui disimpan. Bila teks atau media berubah, persetujuan batal dan draf harus disetujui lagi. Mengganti jadwal tidak membatalkannya.
+- Tepat sebelum terbit, server mencocokkan isi dengan yang disetujui dan memeriksa lagi batas platform serta kata terlarang.
+- Riwayat mencatat siapa, apa, dan kapan, dan tetap ada setelah draf dihapus.
 
 ## Menyambungkan akun Meta
 
@@ -97,7 +105,7 @@ Tes memakai server Meta tiruan dan PostgreSQL lokal, jangan proyek Supabase. Dat
 | --- | --- |
 | `app/` | Halaman, OAuth, dan endpoint MCP |
 | `lib/brand.ts` | Daftar brand, profil, dan penghapusan |
-| `lib/konten.ts` | Aturan draf, persetujuan, dan jadwal |
+| `lib/konten.ts` | Aturan draf, persetujuan, dan jadwal. Fungsi berakhiran `OlehAi` adalah satu-satunya yang boleh dipanggil MCP untuk mengubah draf |
 | `lib/terbit.ts` | Penerbitan dan pencegahan posting ganda |
 | `lib/meta/` | Koneksi per platform |
 | `lib/mcp.ts` | Alat yang tersedia untuk asisten AI |

@@ -1,7 +1,7 @@
 // Dipakai di server dan browser: jangan impor modul Node di sini.
 export const PLATFORM = ["instagram", "facebook", "threads"] as const;
 export type Platform = (typeof PLATFORM)[number];
-export type Status = "draf" | "disetujui" | "terjadwal" | "memproses" | "terbit" | "gagal";
+export type Status = "draf" | "ditolak" | "disetujui" | "terjadwal" | "memproses" | "terbit" | "gagal";
 
 export const NAMA: Record<Platform, string> = {
   instagram: "Instagram",
@@ -10,6 +10,7 @@ export const NAMA: Record<Platform, string> = {
 };
 export const LABEL_STATUS: Record<Status, string> = {
   draf: "Draf",
+  ditolak: "Ditolak",
   disetujui: "Disetujui",
   terjadwal: "Terjadwal",
   memproses: "Sedang dikirim",
@@ -54,4 +55,10 @@ export function kataTerlarangDalam(teks: string, daftar: string[]): string[] {
     const aman = k.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return aman && new RegExp(`(?<![\\p{L}\\p{N}])${aman}(?![\\p{L}\\p{N}])`, "iu").test(teks);
   });
+}
+
+/** Semua alasan konten belum boleh disetujui atau terbit, termasuk kata terlarang brand. */
+export function alasanDitahan(platform: Platform, teks: string, media: Pick<MediaRingkas, "jenis">[], terlarang: string[]): string[] {
+  const kena = kataTerlarangDalam(teks, terlarang);
+  return [...periksa(platform, teks, media), ...(kena.length ? [`Ada kata terlarang: ${kena.join(", ")}.`] : [])];
 }

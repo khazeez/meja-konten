@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { aksiBrand, aksiCabut, aksiHapusAplikasi, aksiHapusBrand, aksiKeluar, aksiPutus } from "@/app/aksi";
+import { aksiBrand, aksiCabut, aksiHapusAplikasi, aksiHapusBrand, aksiIzin, aksiKeluar, aksiPutus } from "@/app/aksi";
 import { Form, Salin, TombolYakin } from "@/components/Form";
 import { IkonPlatform, Lambang } from "@/components/Ikon";
 import { ContohCaption, FormAplikasi, FormToken } from "@/components/Pengaturan";
@@ -73,7 +73,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         {banyak && <Form aksi={aksiHapusBrand}>
           <input type="hidden" name="brand" value={b.id} />
           <TombolYakin label={`Hapus ${aktif.nama}`} className="tombol bahaya" value="hapus" ya="Ya, hapus permanen"
-            tanya={`Hapus ${aktif.nama} beserta ${isi.konten} konten, ${isi.media} media, pesan, dan sambungan akunnya? Ini tidak bisa dibatalkan.`} />
+            tanya={`Hapus ${aktif.nama} beserta ${isi.konten} konten, ${isi.media} media, pesan, dan sambungan akunnya? Hanya catatan riwayat yang tersisa. Ini tidak bisa dibatalkan.`} />
         </Form>}
       </section></>}
 
@@ -104,7 +104,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
           })}
         </ul>
         {klien.length > 0 && <section>
-          <h2>Yang tersambung</h2>
+          <div><h2>Yang tersambung</h2><p className="redup">Kalau penjadwalan dinyalakan, AI bisa menjadwalkan dan menerbitkan konten yang sudah kamu setujui. AI tetap tidak bisa menyetujui sendiri.</p></div>
           <ul className="daftar">{klien.map((k) => (
             <li key={k.id} className="tugas">
               <Form aksi={aksiCabut}>
@@ -112,6 +112,14 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
                   <div><strong>{k.nama}</strong><p className="redup kecil">Sejak {lengkapWib(k.dibuat_pada)}</p></div>
                   <input type="hidden" name="id" value={k.id} />
                   <TombolYakin label="Cabut" nama={`Cabut akses ${k.nama}`} tanya="Cabut akses?" ya="Ya, cabut" value="cabut" />
+                </div>
+              </Form>
+              <Form aksi={aksiIzin}>
+                <input type="hidden" name="id" value={k.id} />
+                <div className="antara">
+                  <div><span>Jadwalkan dan terbitkan</span><p className="redup kecil">{k.bolehJadwal ? "Menyala" : "Mati"} untuk {k.nama}</p></div>
+                  {k.bolehJadwal ? <button className="tombol" name="aksi" value="mati">Matikan</button>
+                    : <TombolYakin label="Nyalakan" nama={`Nyalakan penjadwalan untuk ${k.nama}`} tanya={`Izinkan ${k.nama} menerbitkan konten yang sudah kamu setujui?`} ya="Ya, izinkan" value="nyala" />}
                 </div>
               </Form>
             </li>

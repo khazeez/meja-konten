@@ -197,10 +197,10 @@ test("persetujuan ditolak bila draf berubah atau tidak layak", async () => {
   const id = await K.buatKonten({ brand_id: 1, topik: "x", sumber: "claude" }, [{ platform: "instagram", teks: "lama" }]);
   const d = (await K.ambilKonten(id))!.draf[0];
   await assert.rejects(K.simpanDraf(d.id, d.versi, { teks: "a", media: [] }, { jenis: "setujui", jadwal: null }), /foto atau video/);
-  await K.ubahOlehAi(d.id, { teks: "baru" });
+  await K.ubahOlehAi(d.id, { teks: "baru" }, "Claude");
   await assert.rejects(K.simpanDraf(d.id, d.versi, { teks: "lama", media: [await media()] }, { jenis: "setujui", jadwal: null }), /berubah/);
   await K.simpanDraf(d.id, d.versi + 1, { teks: "ok", media: [await media()] }, { jenis: "setujui", jadwal: null });
-  await assert.rejects(K.ubahOlehAi(d.id, { teks: "diam-diam" }), /berstatus draf/);
+  await assert.rejects(K.ubahOlehAi(d.id, { teks: "diam-diam" }, "Claude"), /berstatus draf/);
 });
 
 test("inbox: sinkron, rancangan, kirim, dan batas 24 jam", async () => {
@@ -258,8 +258,8 @@ test("satu akun hanya untuk satu brand, dan media tidak bisa dipakai lintas bran
   m.atur(akunBiasa);
   await assert.rejects(sambungkan(dua, "threads", "x"), /sudah tersambung ke brand/);
   const d = (await K.ambilKonten(await K.buatKonten({ brand_id: dua, topik: "x", sumber: "manual" }, [{ platform: "threads", teks: "x" }])))!.draf[0];
-  await assert.rejects(K.ubahOlehAi(d.id, { media: [await media("gambar", 1)] }), /brand lain/);
-  await K.ubahOlehAi(d.id, { media: [await media("gambar", dua)] });
+  await assert.rejects(K.ubahOlehAi(d.id, { media: [await media("gambar", 1)] }, "Claude"), /brand lain/);
+  await K.ubahOlehAi(d.id, { media: [await media("gambar", dua)] }, "Claude");
   await assert.rejects(K.buatKonten({ brand_id: 999999, topik: "x", sumber: "manual" }, [{ platform: "threads", teks: "x" }]), /tidak ditemukan/);
 });
 
@@ -268,7 +268,7 @@ test("hapus brand hanya menghapus isinya sendiri", async () => {
   const tetap = await K.buatKonten({ brand_id: 1, topik: "Tetap", sumber: "manual" }, [{ platform: "threads", teks: "a" }]);
   const k = await K.buatKonten({ brand_id: dua, topik: "Hilang", sumber: "manual" }, [{ platform: "threads", teks: "b" }]);
   const d = (await K.ambilKonten(k))!.draf[0];
-  await K.ubahOlehAi(d.id, { media: [await media("gambar", dua)] });
+  await K.ubahOlehAi(d.id, { media: [await media("gambar", dua)] }, "Claude");
   await q("update draf set status = 'memproses' where id = $1", [d.id]);
   await assert.rejects(Br.hapusBrand(dua), /sedang dikirim/);
   await q("update draf set status = 'draf' where id = $1", [d.id]);
@@ -281,7 +281,7 @@ test("hapus brand hanya menghapus isinya sendiri", async () => {
 
 test("AI harus menyebut brand bila ada beberapa", async () => {
   const alat = (nama: string, a: object) => {
-    const s = buatServerMcp("claude") as unknown as { _registeredTools: Record<string, { handler: (a: object) => Promise<{ isError?: boolean; content: { text: string }[] }> }> };
+    const s = buatServerMcp({ asisten: "claude", bolehJadwal: false }) as unknown as { _registeredTools: Record<string, { handler: (a: object) => Promise<{ isError?: boolean; content: { text: string }[] }> }> };
     return s._registeredTools[nama].handler(a);
   };
   const isi = { topik: "x", draf: [{ platform: "threads", teks: "murah" }] };
