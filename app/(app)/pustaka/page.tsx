@@ -1,0 +1,31 @@
+import { aksiHapusMedia } from "@/app/aksi";
+import { Thumb } from "@/components/Editor";
+import { Form, TombolYakin } from "@/components/Form";
+import { Unggah } from "@/components/Unggah";
+import { wajibMasuk } from "@/lib/auth";
+import { daftarMedia } from "@/lib/media";
+
+export const metadata = { title: "Pustaka media" };
+export default async function Pustaka() {
+  await wajibMasuk();
+  const media = await daftarMedia();
+  return (
+    <>
+      <header className="kepala"><h1>Pustaka media</h1><Unggah /></header>
+      <p className="redup">Foto otomatis diubah ke JPEG. Untuk Instagram, foto yang terlalu tinggi atau lebar diberi tepi putih.</p>
+      {media.length ? (
+        <ul className="galeri">{media.map((m) => (
+          <li key={m.id}>
+            <Thumb m={m} />
+            <p className="satu-baris" title={m.nama_asli}>{m.nama_asli}</p>
+            <p className="kecil redup">{ukuran(Number(m.ukuran))}, {m.dipakai ? `dipakai ${m.dipakai} kali` : "belum dipakai"}</p>
+            {m.dipakai === 0 && <Form aksi={aksiHapusMedia}><input type="hidden" name="id" value={m.id} /><TombolYakin label="Hapus" tanya="Hapus media ini?" ya="Ya, hapus" value="hapus" /></Form>}
+          </li>
+        ))}</ul>
+      ) : <p className="kosong">Belum ada media. Unggah foto atau video untuk dipakai di konten.</p>}
+    </>
+  );
+}
+
+const ukuran = (b: number) =>
+  b < 1_048_576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1_048_576).toFixed(1).replace(".", ",")} MB`;

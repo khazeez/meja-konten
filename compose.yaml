@@ -1,0 +1,32 @@
+# Database memakai Supabase (DATABASE_URL di .env).
+# Pemakaian di server: isi .env dan simpan supabase-ca.crt, lalu `docker compose up -d --build`.
+x-app: &app
+  build: .
+  image: platform-konten
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    MEDIA_DIR: /data/media
+  volumes: [media:/data/media]
+
+services:
+  migrasi:
+    <<: *app
+    restart: "no"
+    command: npm run migrate
+  web:
+    <<: *app
+    depends_on: { migrasi: { condition: service_completed_successfully } }
+  penjadwal:
+    <<: *app
+    command: npm run worker
+    depends_on: { migrasi: { condition: service_completed_successfully } }
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to web:3000
+    volumes: [caddy:/data]
+    depends_on: [web]
+
+volumes: { media: {}, caddy: {} }

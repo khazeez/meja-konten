@@ -1,0 +1,107 @@
+import { createWriteStream } from "node:fs";
+import { mkdir, open, rename, rm, stat } from "node:fs/promises";
+import path from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import sharp, { type OutputInfo } from "sharp";
+import { q } from "./db";
+import { env } from "./env";
+import { Galat } from "./galat";
+import type { MediaRingkas } from "./platform";
+import { acak } from "./rahasia";
+
+export const MAKS_VIDEO = 300 * 1024 * 1024;
+const MAKS_FOTO = 40 * 1024 * 1024;
+const IG_MIN = 4 / 5;
+const IG_MAKS = 1.91;
+
+export type Media = MediaRingkas & { ukuran: string; lebar: number | null; tinggi: number | null; dibuat_pada: Date; dipakai: number };
+
+export const lokasi = (berkas: string) => path.join(path.resolve(env.mediaDir), berkas);
+export const urlPublik = (berkas: string) => `${env.publicUrl}/media/${berkas}`;
+
+export const daftarMedia = (limit = 200) => q<Media>(
+  `select m.*, (select count(*)::int from draf_media d where d.media_id = m.id) dipakai
+   from media m order by dibuat_pada desc limit $1`, [limit]);
+
+/** Menyimpan unggahan. Jenis ditentukan dari isi berkas, bukan dari namanya. */
+export async function simpanMedia(aliran: ReadableStream<Uint8Array>, namaAsli: string): Promise<MediaRingkas> {
+  await mkdir(path.resolve(env.mediaDir), { recursive: true });
+  const nama = acak(18);
+  const sementara = lokasi(`.${nama}.unggah`);
+  try {
+    let total = 0;
+    await pipeline(
+      Readable.fromWeb(aliran as never),
+      async function* (sumber: AsyncIterable<Buffer>) {
+        for await (const b of sumber) {
+          total += b.length;
+          if (total > MAKS_VIDEO) throw new Galat("Ukuran berkas melebihi 300 MB.");
+          yield b;
+        }
+      },
+      createWriteStream(sementara),
+    );
+    if (total === 0) throw new Galat("Berkas kosong.");
+
+    const kepala = Buffer.alloc(12);
+    const f = await open(sementara);
+    await f.read(kepala, 0, 12, 0);
+    await f.close();
+    const merek = kepala.toString("latin1", 8, 12);
+    const isobmff = kepala.toString("latin1", 4, 8) === "ftyp";
+
+    if (isobmff && !/^(hei|hev|mif|msf|avi)/.test(merek)) {
+      const berkas = `${nama}.${merek === "qt  " ? "mov" : "mp4"}`;
+      await rename(sementara, lokasi(berkas));
+      return await catat(berkas, null, namaAsli, "video", total);
+    }
+    if (total > MAKS_FOTO) throw new Galat("Ukuran foto melebihi 40 MB.");
+    return await simpanFoto(sementara, nama, namaAsli);
+  } finally {
+    await rm(sementara, { force: true });
+  }
+}
+
+async function simpanFoto(sumber: string, nama: string, namaAsli: string) {
+  const berkas = `${nama}.jpg`;
+  let info: OutputInfo;
+  try {
+    // Semua foto menjadi JPEG karena Instagram hanya menerima JPEG. Metadata lokasi ikut terbuang.
+    info = await sharp(sumber).rotate().resize(2048, 2048, { fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#fff" }).toColourspace("srgb").jpeg({ quality: 88 }).toFile(lokasi(berkas));
+  } catch {
+    throw new Galat("Berkas tidak bisa dibaca. Gunakan foto JPG, PNG, atau WebP, atau video MP4 atau MOV.");
+  }
+  // Rasio di luar batas Instagram diberi tepi putih, bukan dipotong.
+  const rasio = info.width / info.height;
+  let berkasIg: string | null = null;
+  if (rasio < IG_MIN || rasio > IG_MAKS) {
+    berkasIg = `${nama}-ig.jpg`;
+    const [w, h] = rasio < IG_MIN ? [Math.ceil(info.height * IG_MIN), info.height] : [info.width, Math.ceil(info.width / IG_MAKS)];
+    await sharp(lokasi(berkas)).resize(w, h, { fit: "contain", background: "#fff" }).jpeg({ quality: 88 }).toFile(lokasi(berkasIg));
+  }
+  return catat(berkas, berkasIg, namaAsli, "gambar", info.size, info.width, info.height);
+}
+
+async function catat(berkas: string, ig: string | null, asli: string, jenis: string, ukuran: number, w?: number, h?: number) {
+  const [m] = await q<MediaRingkas>(
+    `insert into media (berkas, berkas_ig, nama_asli, jenis, ukuran, lebar, tinggi) values ($1,$2,$3,$4,$5,$6,$7)
+     returning id, berkas, berkas_ig, nama_asli, jenis`, [berkas, ig, asli.slice(0, 200), jenis, ukuran, w ?? null, h ?? null]);
+  return m;
+}
+
+export async function hapusMedia(id: string) {
+  const [m] = await q<{ berkas: string; berkas_ig: string | null }>(
+    "delete from media where id = $1 and not exists (select 1 from draf_media where media_id = $1) returning berkas, berkas_ig", [id]);
+  if (!m) throw new Galat("Media masih dipakai di sebuah draf.");
+  for (const b of [m.berkas, m.berkas_ig]) if (b) await rm(lokasi(b), { force: true });
+}
+
+export async function infoBerkas(berkas: string) {
+  if (!/^[\w-]+\.(jpg|mp4|mov)$/.test(berkas)) return null;
+  const p = lokasi(berkas);
+  const s = await stat(p).catch(() => null);
+  const tipe = { jpg: "image/jpeg", mp4: "video/mp4", mov: "video/quicktime" }[berkas.split(".")[1] as "jpg"];
+  return s?.isFile() ? { path: p, ukuran: s.size, tipe } : null;
+}

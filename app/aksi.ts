@@ -1,0 +1,136 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { sambungkan, type PilihanHalaman } from "@/lib/akun";
+import { keluar, masuk, wajibMasuk } from "@/lib/auth";
+import { jelaskanGalatDb, q } from "@/lib/db";
+import { Galat } from "@/lib/galat";
+import { kirimBalasan, siapkanBalasan } from "@/lib/inbox";
+import * as K from "@/lib/konten";
+import { hapusMedia } from "@/lib/media";
+import { cabutKlien } from "@/lib/oauth";
+import { PLATFORM, type Platform } from "@/lib/platform";
+import { dariWib } from "@/lib/waktu";
+
+export type Hasil = { galat?: string; ok?: string; halaman?: PilihanHalaman };
+const teks = (f: FormData, k: string) => String(f.get(k) ?? "");
+const platform = (f: FormData): Platform => {
+  const p = PLATFORM.find((x) => x === f.get("platform"));
+  if (!p) throw new Galat("Platform tidak dikenal.");
+  return p;
+};
+const jadwal = (f: FormData) => {
+  const d = dariWib(teks(f, "jadwal"));
+  if (!d) throw new Galat("Pilih tanggal dan jam.");
+  return d;
+};
+
+/** Setiap aksi pribadi: wajib login, kesalahan yang dikenal menjadi pesan. */
+async function jalankan(fn: () => Promise<Hasil | void>): Promise<Hasil> {
+  await wajibMasuk();
+  try {
+    const h = await fn();
+    revalidatePath("/", "layout");
+    return h ?? {};
+  } catch (e) {
+    if (e instanceof Galat) return { galat: e.message };
+    throw e;
+  }
+}
+
+export async function aksiMasuk(_: Hasil, f: FormData): Promise<Hasil> {
+  try {
+    await masuk(teks(f, "password"));
+  } catch (e) {
+    if (e instanceof Galat) return { galat: e.message };
+    const sebab = jelaskanGalatDb(e);
+    if (sebab) return { galat: sebab };
+    throw e;
+  }
+  const l = teks(f, "lanjut");
+  redirect(/^\/(?![/\\])/.test(l) ? l : "/");
+}
+export async function aksiKeluar() {
+  await keluar();
+  redirect("/masuk");
+}
+
+export async function aksiKontenBaru(_: Hasil, f: FormData): Promise<Hasil> {
+  let id = "";
+  const h = await jalankan(async () => {
+    id = await K.buatKonten(
+      { topik: teks(f, "topik"), tujuan: teks(f, "tujuan"), catatan: teks(f, "catatan"), sumber: "manual" },
+      PLATFORM.filter((p) => f.getAll("platform").includes(p)).map((p) => ({ platform: p, teks: "" })));
+  });
+  if (h.galat) return h;
+  redirect(`/konten/${id}`);
+}
+
+export async function aksiSimpanDraf(_: Hasil, f: FormData): Promise<Hasil> {
+  return jalankan(async () => {
+    const mau = teks(f, "aksi");
+    // Browser mengirim baris baru sebagai CRLF; hitungan karakter memakai LF.
+    const isi = { teks: teks(f, "teks").replace(/\r\n/g, "\n"), media: f.getAll("media").map(String) };
+    const aksi: K.Aksi =
+      mau === "setujui" ? { jenis: "setujui", jadwal: null }
+      : mau === "jadwalkan" ? { jenis: "setujui", jadwal: jadwal(f) }
+      : mau === "sekarang" ? { jenis: "setujui", jadwal: new Date() }
+      : { jenis: "simpan" };
+    await K.simpanDraf(teks(f, "id"), Number(f.get("versi")), isi, aksi);
+    return { ok: { setujui: "Disetujui.", jadwalkan: "Dijadwalkan.", sekarang: "Masuk antrean, terbit dalam beberapa saat." }[mau] ?? "Tersimpan." };
+  });
+}
+
+export async function aksiDraf(_: Hasil, f: FormData): Promise<Hasil> {
+  let kosong = false;
+  const h = await jalankan(async () => {
+    const id = teks(f, "id");
+    const dicek = f.get("dicek") === "ya";
+    switch (teks(f, "aksi")) {
+      case "pindah": await K.pindahJadwal(id, jadwal(f)); return { ok: "Jadwal dipindahkan." };
+      case "ke-draf": await K.kembalikanKeDraf(id, dicek); return;
+      case "coba-lagi": await K.cobaLagi(id, dicek); return;
+      case "tandai-terbit": await K.tandaiTerbit(id); return;
+      case "hapus": {
+        await K.hapusDraf(id);
+        kosong = !!f.get("konten") && !(await K.ambilKonten(teks(f, "konten")));
+        return;
+      }
+    }
+  });
+  if (kosong) redirect("/konten");
+  return h;
+}
+
+export const aksiHapusMedia = async (_: Hasil, f: FormData) => jalankan(async () => {
+  if (!K.uuidSah(f.get("id"))) throw new Galat("Media tidak ditemukan.");
+  await hapusMedia(teks(f, "id"));
+});
+
+export const aksiBrand = async (_: Hasil, f: FormData) => jalankan(async () => {
+  await K.simpanBrand({
+    nama: teks(f, "nama").trim(), gaya_bahasa: teks(f, "gaya_bahasa").trim(), audiens: teks(f, "audiens").trim(),
+    catatan: teks(f, "catatan").trim(),
+    kata_terlarang: teks(f, "kata_terlarang").split(/[,\n]/).map((s) => s.trim()).filter(Boolean),
+    contoh_caption: f.getAll("contoh").map((s) => String(s).replace(/\r\n/g, "\n").trim()).filter(Boolean),
+  });
+  return { ok: "Profil brand tersimpan." };
+});
+
+export const aksiSambung = async (_: Hasil, f: FormData) => jalankan(async () => {
+  const halaman = await sambungkan(platform(f), teks(f, "token"), teks(f, "halaman") || undefined);
+  return halaman ? { halaman } : { ok: "Akun tersambung." };
+});
+export const aksiPutus = async (_: Hasil, f: FormData) => jalankan(async () => {
+  await q("delete from akun where platform = $1", [platform(f)]);
+});
+export const aksiCabut = async (_: Hasil, f: FormData) => jalankan(async () => { await cabutKlien(teks(f, "id")); });
+
+export const aksiBalas = async (_: Hasil, f: FormData) => jalankan(async () => {
+  if (teks(f, "aksi") === "simpan") {
+    await siapkanBalasan(teks(f, "id"), teks(f, "teks"));
+    return { ok: "Rancangan disimpan." };
+  }
+  await kirimBalasan(teks(f, "id"), teks(f, "teks"));
+  return { ok: "Balasan terkirim." };
+});
