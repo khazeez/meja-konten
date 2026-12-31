@@ -83,7 +83,7 @@ export default async function Beranda() {
             <li key={s.href} className={s.ok ? "selesai" : i === lanjut ? "lanjut" : ""}>
               <span className="nomor" aria-hidden="true">{s.ok ? <svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9" /></svg> : i + 1}</span>
               <div><strong>{s.judul}</strong>{!s.ok && <p className="redup">{s.isi}</p>}</div>
-              {s.ok ? <span className="redup kecil">Selesai</span> : <Link className={i === lanjut ? "tombol utama" : "tombol"} href={s.href}>{s.tombol}</Link>}
+              {s.ok ? <span className="tanda-selesai">Selesai</span> : <Link className={i === lanjut ? "tombol utama" : "tombol"} href={s.href}>{s.tombol}</Link>}
             </li>
           ))}</ol>
         </section>

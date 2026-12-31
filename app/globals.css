@@ -4,6 +4,7 @@
   --aksen: #0f74bf; --aksen-kuat: #0b609f; --di-aksen: #fff; --aksen-tipis: #e6f4fd;
   --panel: #d9eefc; --di-panel: #0f3049; --panel-redup: #3b6079;
   --merah: #b02a35; --merah-tipis: #fdeceb; --kuning: #694a08; --kuning-tipis: #fff4d6;
+  --hijau: #1a7a48; --hijau-tipis: #e0f4e8;
   --biru: #0f74bf; --ungu: #6a4fc4; --jingga: #b4560b; --merah-muda: #c2386f;
   --instagram: #c22a74; --facebook: #1f63d1; --threads: #1c2322; --di-ikon: #fff;
   --r: 10px; --r-kecil: 7px; --bayang: 0 0 0 1px var(--garis);
@@ -14,6 +15,7 @@
     --aksen: #8bcffb; --aksen-kuat: #aeddfd; --di-aksen: #06263b; --aksen-tipis: #17384f;
     --panel: #14374f; --di-panel: #e3f2fd; --panel-redup: #a6c8df;
     --merah: #ffa39f; --merah-tipis: #3f2120; --kuning: #f5d58a; --kuning-tipis: #352b12;
+    --hijau: #7fdca6; --hijau-tipis: #173a29;
     --biru: #8bcffb; --ungu: #c0b0ff; --jingga: #ffbe85; --merah-muda: #ffa6c6;
     --instagram: #d94a8d; --facebook: #3f7fe6; --threads: #40504d;
   }
@@ -357,7 +359,8 @@ form > .galat { margin-top: 12px; }
 .mulai .lanjut { background: var(--aksen-tipis); }
 .nomor { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--tepi); font-size: .9rem; font-weight: 650; color: var(--redup); }
 .lanjut .nomor { background: var(--aksen); border-color: var(--aksen); color: var(--di-aksen); }
-.selesai .nomor { border: 0; background: var(--aksen-tipis); color: var(--aksen); }
+.selesai .nomor { border: 0; background: var(--hijau-tipis); color: var(--hijau); }
+.selesai > .tanda-selesai { color: var(--hijau); font-size: .88rem; font-weight: 620; }
 .nomor svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 @media (min-width: 640px) { .mulai li { grid-template-columns: 32px minmax(0, 1fr) auto; } .mulai li > .tombol { grid-column: 3; } }
 .lambang { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 9px; background: color-mix(in srgb, var(--w) 14%, var(--kertas)); color: var(--w); }
