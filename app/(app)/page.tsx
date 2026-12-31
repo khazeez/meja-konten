@@ -43,11 +43,11 @@ export default async function Beranda() {
   const topik = perTopik([...gagal, ...draf.filter((d) => !gagal.some((g) => g.konten_id === d.konten_id))]);
   const akunMasalah = akun.filter((a) => a.kesalahan || (a.kedaluwarsa && a.kedaluwarsa.getTime() - kini.getTime() < 7 * 86_400_000));
   const siap = [
-    { ok: !!(brand.gaya_bahasa || brand.contoh_caption.length), g: "pena", w: "jingga", judul: "Ceritakan brand kamu", isi: "Supaya tulisan AI mirip gayamu.", href: "/pengaturan" },
-    { ok: klien.length > 0, g: "pesan", w: "ungu", judul: "Sambungkan AI", isi: "Claude, ChatGPT, atau Gemini menulis drafnya.", href: "/pengaturan?bagian=ai" },
-    { ok: akun.length > 0, g: "tautan", w: "biru", judul: "Sambungkan akun", isi: "Supaya konten terbit sendiri sesuai jadwal.", href: "/pengaturan?bagian=akun" },
-  ] as const;
-  const beres = siap.filter((s) => s.ok).length;
+    { ok: !!(brand.gaya_bahasa || brand.contoh_caption.length), judul: "Isi profil brand", isi: "Tulis gaya bahasa dan contoh caption, supaya tulisan AI mirip gayamu.", tombol: "Isi profil", href: "/pengaturan" },
+    { ok: klien.length > 0, judul: "Hubungkan AI penulis", isi: "Pilih Claude, ChatGPT, atau Gemini. Kamu minta konten di chat, drafnya masuk ke sini.", tombol: "Hubungkan AI", href: "/pengaturan?bagian=ai" },
+    { ok: akun.length > 0, judul: "Hubungkan akun media sosial", isi: "Supaya konten yang kamu setujui terbit otomatis. Boleh nanti, sementara kamu bisa posting sendiri.", tombol: "Hubungkan akun", href: "/pengaturan?bagian=akun" },
+  ];
+  const lanjut = siap.findIndex((s) => !s.ok);
   const tunggu = draf.filter((d) => !d.catatan_revisi && (d.teks.trim() || d.media.length)).length;
   const adaTugas = topik.length + manual.length + pesan.length + akunMasalah.length > 0;
 
@@ -76,16 +76,14 @@ export default async function Beranda() {
         </Link>
       )}
 
-      {beres < siap.length && (
+      {lanjut >= 0 && (
         <section className="mulai">
-          <div className="antara"><h2>Persiapan awal</h2><span className="kecil">{beres} dari {siap.length} selesai</span></div>
-          <div className="kemajuan" aria-hidden="true">{siap.map((s) => <span key={s.href} className={s.ok ? s.w : ""} />)}</div>
+          <div><h2>Sebelum mulai</h2><p className="redup">{siap.filter((s) => !s.ok).length === 1 ? "Tinggal satu langkah lagi." : `Tinggal ${siap.filter((s) => !s.ok).length} langkah lagi.`}</p></div>
           <ol>{siap.map((s, i) => (
-            <li key={s.href} className={s.w}>
-              <Link href={s.href}>
-                <Lambang g={s.ok ? "cek" : s.g} w={s.w} />
-                <span><small>{s.ok ? "Selesai" : `Langkah ${i + 1}`}</small><strong>{s.judul}</strong><span className="redup">{s.isi}</span></span>
-              </Link>
+            <li key={s.href} className={s.ok ? "selesai" : i === lanjut ? "lanjut" : ""}>
+              <span className="nomor" aria-hidden="true">{s.ok ? <svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9" /></svg> : i + 1}</span>
+              <div><strong>{s.judul}</strong>{!s.ok && <p className="redup">{s.isi}</p>}</div>
+              {s.ok ? <span className="redup kecil">Selesai</span> : <Link className={i === lanjut ? "tombol utama" : "tombol"} href={s.href}>{s.tombol}</Link>}
             </li>
           ))}</ol>
         </section>
@@ -136,7 +134,7 @@ export default async function Beranda() {
           </ul>
         ) : (
           <div className="kosong">
-            <p><strong>Semua beres.</strong></p>
+            <p><strong>Tidak ada yang perlu dicek.</strong></p>
             <p>{klien.length ? "Punya ide baru? Kirim satu topik ke AI, dan drafnya muncul di sini." : "Punya ide baru? Tulis konten pertamamu."}</p>
           </div>
         )}

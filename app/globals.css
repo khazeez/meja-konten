@@ -346,20 +346,23 @@ form > .galat { margin-top: 12px; }
 .bilah-pilih .tombol { padding-inline: 14px; }
 .bilah-pilih .catatan-revisi { flex: 1; }
 
-/* Persiapan awal */
+/* Sebelum mulai */
+.mulai ol { background: var(--kertas); border-radius: var(--r); box-shadow: var(--bayang); overflow: hidden; }
+.mulai li { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 12px 14px; padding: 16px 18px; }
+.mulai li + li { border-top: 1px solid var(--garis); }
+.mulai li > .tombol { grid-column: 2; justify-self: start; }
+.mulai .redup { font-size: .9rem; }
+.mulai .selesai { grid-template-columns: 32px minmax(0, 1fr) auto; }
+.mulai .selesai strong { color: var(--redup); font-weight: 550; }
+.mulai .lanjut { background: var(--aksen-tipis); }
+.nomor { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--tepi); font-size: .9rem; font-weight: 650; color: var(--redup); }
+.lanjut .nomor { background: var(--aksen); border-color: var(--aksen); color: var(--di-aksen); }
+.selesai .nomor { border: 0; background: var(--aksen-tipis); color: var(--aksen); }
+.nomor svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 640px) { .mulai li { grid-template-columns: 32px minmax(0, 1fr) auto; } .mulai li > .tombol { grid-column: 3; } }
 .lambang { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 9px; background: color-mix(in srgb, var(--w) 14%, var(--kertas)); color: var(--w); }
 .lambang svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .biru { --w: var(--biru); } .ungu { --w: var(--ungu); } .jingga { --w: var(--jingga); } .merah-muda { --w: var(--merah-muda); }
-.mulai ol { display: grid; gap: 10px; }
-.mulai li { display: grid; }
-.mulai a { display: flex; gap: 14px; padding: 16px; border-radius: var(--r); background: color-mix(in srgb, var(--w) 6%, var(--kertas)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--w) 26%, var(--kertas)); color: inherit; text-decoration: none; }
-.mulai a:hover { background: color-mix(in srgb, var(--w) 11%, var(--kertas)); }
-.mulai a > span:last-child { display: grid; align-content: start; gap: 2px; }
-.mulai small { color: var(--w); font-size: .8rem; font-weight: 620; }
-.mulai .redup { font-size: .9rem; }
-.kemajuan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.kemajuan span { height: 5px; border-radius: 3px; background: var(--garis); }
-.kemajuan span[class]:not([class=""]) { background: var(--w); }
 
 /* Masuk */
 .masuk { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: var(--kertas); }
@@ -405,8 +408,6 @@ form > .galat { margin-top: 12px; }
   .topik > .ikon, .akun-atas .ikon { width: 30px; height: 30px; }
   .akun-baris > details, .sambungan { margin-left: 44px; }
   .angka { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .mulai ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .mulai .redup { font-size: .84rem; }
   .bilah { display: block; position: sticky; top: 0; height: 100dvh; padding: 20px 12px; background: var(--dasar); box-shadow: 1px 0 0 var(--garis); }
   .atas { position: static; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 0 0 16px; background: none; box-shadow: none; }
   .atas .logo { padding: 0 8px; font-size: 1.02rem; gap: 10px; }
