@@ -4,6 +4,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import sharp from "sharp";
+import { ambilBerkas } from "./ambil";
 import { ambilBrand } from "./brand";
 import { q } from "./db";
 import { env } from "./env";
@@ -92,6 +93,25 @@ export async function terimaUnggahan(brandId: number, id: string, namaAsli: stri
   }
 }
 
+const fotoDikenal = (k: Buffer) => k.toString("hex", 0, 3) === "ffd8ff" || k.toString("latin1", 1, 4) === "PNG" || k.toString("latin1", 8, 12) === "WEBP";
+
+/** Mengambil foto atau video dari tautan publik, untuk asisten AI. */
+export async function simpanDariTautan(brandId: number, url: string, namaAsli?: string): Promise<MediaRingkas> {
+  if (!gudang.penyimpananSiap()) throw new Galat("Penyimpanan foto dan video belum diaktifkan di server.");
+  await ambilBrand(brandId);
+  const isi = await ambilBerkas(url, 50 * MB);
+  const nama = acak(18);
+  const asli = namaAsli?.trim() || decodeURI(new URL(url).pathname.split("/").at(-1) ?? "") || "media";
+  const ext = ekstensiVideo(isi.subarray(0, 12));
+  if (!ext) {
+    if (!fotoDikenal(isi)) throw new Galat("Isinya bukan foto JPG, PNG, atau WebP, dan bukan video MP4 atau MOV.");
+    if (isi.length > MAKS_FOTO) throw new Galat("Ukuran foto melebihi 40 MB.");
+    return simpanFoto(brandId, isi, nama, asli);
+  }
+  await gudang.tulis(`${nama}.${ext}`, isi);
+  return catat(brandId, `${nama}.${ext}`, null, asli, "video", isi.length);
+}
+
 async function simpanFoto(brandId: number, sumber: string | Buffer, nama: string, namaAsli: string) {
   // Semua foto menjadi JPEG karena Instagram hanya menerima JPEG. Metadata lokasi ikut terbuang.
   const { data, info } = await sharp(sumber).rotate().resize(2048, 2048, { fit: "inside", withoutEnlargement: true })
@@ -130,6 +150,6 @@ export async function infoBerkas(berkas: string) {
   if (!namaBerkasSah(berkas)) return null;
   const p = gudang.lokasi(berkas);
   const s = await stat(p).catch(() => null);
-  const tipe = { jpg: "image/jpeg", mp4: "video/mp4", mov: "video/quicktime" }[berkas.split(".")[1] as "jpg"];
+  const tipe = gudang.TIPE[berkas.split(".")[1] as "jpg"];
   return s?.isFile() ? { path: p, ukuran: s.size, tipe } : null;
 }

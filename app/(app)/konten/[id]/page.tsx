@@ -66,7 +66,7 @@ export default async function Detail({ params, searchParams }: { params: Promise
               {d.status === "terbit" && <p className="sukses">Terbit {lengkapWib(d.terbit_pada!)} WIB{d.permalink && <>. <a href={d.permalink} target="_blank" rel="noreferrer">Lihat postingan</a></>}</p>}
               {d.status === "terbit" && <AngkaPos a={angka.find((x) => x.draf_id === d.id)} otomatis={!!d.remote_id && !!a} />}
               {d.catatan_revisi && <p className="peringatan"><strong>Catatan revisimu:</strong> {d.catatan_revisi}</p>}
-              {d.status === "ditolak" && <p className="peringatan">Draf ini kamu tolak. Pulihkan di halaman <Link href="/persetujuan">Persetujuan</Link>.</p>}
+              {d.status === "ditolak" && <p className="peringatan">Draf ini ditolak atau dihapus. Pulihkan di halaman <Link href="/persetujuan">Persetujuan</Link>.</p>}
               {d.kesalahan && <p className={d.status === "gagal" ? "galat" : "peringatan"}>{d.kesalahan}</p>}
               {d.status === "gagal" && <Perbaiki d={d} pasti={pasti} />}
               {bisaEdit ? (

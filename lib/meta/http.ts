@@ -26,7 +26,7 @@ const SEMENTARA = new Set([1, 2, 4, 17, 32, 341, 613]);
 type Isi = Record<string, string | number | boolean | undefined>;
 
 export async function meta<T = { id: string }>(
-  metode: "GET" | "POST", url: string, token: string, isi: Isi | { json: unknown } = {},
+  metode: "GET" | "POST" | "DELETE", url: string, token: string, isi: Isi | { json: unknown } = {},
 ): Promise<T> {
   const u = new URL(url);
   const init: RequestInit = { method: metode, signal: AbortSignal.timeout(60_000), cache: "no-store" };
@@ -35,7 +35,7 @@ export async function meta<T = { id: string }>(
     init.headers = { "content-type": "application/json" };
     init.body = JSON.stringify(isi.json);
   } else {
-    const p = metode === "GET" ? u.searchParams : new URLSearchParams();
+    const p = metode === "POST" ? new URLSearchParams() : u.searchParams;
     for (const [k, v] of Object.entries(isi as Isi)) if (v !== undefined) p.set(k, String(v));
     p.set("access_token", token);
     if (metode === "POST") init.body = p;

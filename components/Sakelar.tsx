@@ -21,7 +21,7 @@ export function SakelarIzin({ id, nama, nyala }: { id: string; nama: string; nya
         setTampil(!tampil);
         kirim(f);
       })}>
-        <span className="sakelar-isi"><strong>Boleh atur jadwal dan posting</strong><span className="redup kecil">Hanya konten yang sudah kamu setujui</span></span>
+        <span className="sakelar-isi"><strong>Boleh atur jadwal, posting, dan hapus</strong><span className="redup kecil">Yang diposting hanya konten yang sudah kamu setujui</span></span>
         <span className="sakelar-rel" aria-hidden="true" />
         <span className="hanya-pembaca">untuk {nama}</span>
       </button>

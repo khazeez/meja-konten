@@ -26,9 +26,10 @@ function periksa<T>(r: { data: T; error: { message: string } | null }): NonNulla
   return r.data as NonNullable<T>;
 }
 
+export const TIPE = { jpg: "image/jpeg", mp4: "video/mp4", mov: "video/quicktime" };
 export async function tulis(berkas: string, isi: Buffer) {
   if (diSupabase()) {
-    periksa(await klien().upload(berkas, isi, { contentType: "image/jpeg", cacheControl: "31536000" }));
+    periksa(await klien().upload(berkas, isi, { contentType: TIPE[path.extname(berkas).slice(1) as "jpg"], cacheControl: "31536000" }));
     return;
   }
   await mkdir(path.dirname(lokasi(berkas)), { recursive: true });

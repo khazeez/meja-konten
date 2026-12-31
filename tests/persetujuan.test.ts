@@ -177,7 +177,7 @@ test("draf brand lain ditolak di setiap keputusan", async () => {
 
 test("AI tanpa izin tidak bisa menjadwalkan, membatalkan, atau menerbitkan", async () => {
   const d = await disetujui();
-  for (const [n, a] of [["jadwalkan_konten", { jadwal: "2099-01-01T09:00" }], ["batalkan_jadwal", {}], ["terbitkan_sekarang", {}]] as const) {
+  for (const [n, a] of [["jadwalkan_konten", { jadwal: "2099-01-01T09:00" }], ["batalkan_jadwal", {}], ["terbitkan_sekarang", {}], ["hapus_draf", {}], ["hapus_postingan", { konfirmasi: true }]] as const) {
     const r = await alat(n, { draf_id: d.id, ...a }, false);
     assert.ok(r.salah);
     assert.match(r.t, /belum diizinkan/);
@@ -218,10 +218,68 @@ test("hasil yang belum pasti hanya bisa diputuskan pemilik", async () => {
   for (const n of ["terbitkan_sekarang", "jadwalkan_konten"]) assert.match((await alat(n, { draf_id: d.id, jadwal: "2099-01-01T09:00" })).t, /belum pasti/);
 });
 
+async function terbit(platform: Platform = "threads") {
+  const d = await draf("Halo", platform);
+  if (platform === "instagram") await K.ubahOlehAi(d.id, { media: [await media()] }, "Claude");
+  await K.setujuiDraf(1, d.id, (await lihat(d.id)).versi, null);
+  await q("update draf set status = 'terbit', terbit_pada = now(), remote_id = 'pos1', permalink = 'https://contoh.test/p' where id = $1", [d.id]);
+  return d.id;
+}
+const hapusApi = () => m.panggilan.filter((c) => c.metode === "DELETE");
+
+test("AI menghapus draf: jadwal dan persetujuan batal, dan bisa dipulihkan", async () => {
+  for (const d of [await draf(), await disetujui(), await disetujui(BESOK())]) {
+    assert.ok(!(await alat("hapus_draf", { draf_id: d.id })).salah);
+    const l = await lihat(d.id);
+    assert.deepEqual([l.status, l.persetujuan_id, l.jadwal], ["ditolak", null, null]);
+    assert.ok((await riwayat(d.id)).includes("Claude: Draf dihapus, bisa dipulihkan"));
+    await K.pulihkanDraf(1, d.id, l.versi);
+    assert.equal((await lihat(d.id)).status, "draf");
+  }
+  await putar(2);
+  assert.equal(kirim(), 0);
+  const dua = await Br.buatBrand("Toko Dua");
+  const lain = await draf("Halo", "threads", dua);
+  assert.match((await alat("hapus_draf", { brand_id: 1, draf_id: lain.id })).t, /brand lain/);
+  assert.match((await alat("hapus_draf", { brand_id: 1, draf_id: await terbit() })).t, /sudah terbit/);
+});
+
+test("AI menghapus postingan hanya setelah konfirmasi, lewat API resmi", async () => {
+  for (const p of ["threads", "facebook"] as const) {
+    const id = await terbit(p);
+    await q("insert into statistik (draf_id, hari, dilihat) values ($1, current_date, 5)", [id]);
+    m.atur((c) => c.metode === "DELETE" ? { isi: { success: true } } : undefined);
+    assert.match((await alat("hapus_postingan", { draf_id: id, konfirmasi: false })).t, /Belum dihapus[^]*contoh\.test/);
+    assert.equal(hapusApi().length, 0);
+    assert.equal((await lihat(id)).status, "terbit");
+    const r = await alat("hapus_postingan", { draf_id: id, konfirmasi: true });
+    assert.ok(!r.salah, r.t);
+    assert.deepEqual(hapusApi().map((c) => c.jalur), ["/pos1"]);
+    const [l] = await q<{ status: string; remote_id: string | null; terbit_pada: Date | null }>("select status, remote_id, terbit_pada from draf where id = $1", [id]);
+    assert.deepEqual(l, { status: "ditolak", remote_id: null, terbit_pada: null });
+    assert.equal((await q("select 1 from statistik where draf_id = $1", [id])).length, 0);
+    assert.ok((await riwayat(id)).some((x) => /^Claude: Postingan di .* dihapus \(https/.test(x)));
+    assert.match((await alat("hapus_postingan", { draf_id: id, konfirmasi: true })).t, /belum terbit/);
+  }
+});
+
+test("postingan yang gagal atau tidak bisa dihapus tidak dicatat terhapus", async () => {
+  const id = await terbit();
+  const coba = async (b: object) => { m.atur((c) => c.metode === "DELETE" ? b : undefined); const r = await alat("hapus_postingan", { draf_id: id, konfirmasi: true }); assert.ok(r.salah); assert.equal((await lihat(id)).status, "terbit"); return r.t; };
+  assert.match(await coba({ kode: 400, isi: { error: { code: 10, message: "izin" } } }), /Tidak terhapus[^]*threads_delete/);
+  assert.match(await coba({ putus: true }), /Belum pasti/);
+  assert.match(await coba({ isi: { success: false } }), /Belum pasti/);
+  m.atur(() => undefined);
+  assert.match((await alat("hapus_postingan", { draf_id: await terbit("instagram"), konfirmasi: true })).t, /Instagram tidak menyediakan/);
+  await q("update draf set remote_id = null where id = $1", [id]);
+  assert.match((await alat("hapus_postingan", { draf_id: id, konfirmasi: true })).t, /tidak diterbitkan lewat aplikasi/);
+  assert.equal(hapusApi().length, 0);
+});
+
 test("MCP tidak punya jalan untuk menyetujui atau mengirim balasan", async () => {
   const s = buatServerMcp({ asisten: "claude", bolehJadwal: true }) as unknown as { _registeredTools: object };
   assert.deepEqual(Object.keys(s._registeredTools).sort(), ["ambil_konten", "ambil_profil_brand", "baca_percakapan", "batalkan_jadwal", "buat_konten",
-    "daftar_brand", "daftar_konten", "daftar_media", "daftar_pesan", "jadwalkan_konten", "lihat_statistik", "siapkan_balasan", "terbitkan_sekarang", "ubah_draf"]);
+    "daftar_brand", "daftar_konten", "daftar_media", "daftar_pesan", "hapus_draf", "hapus_postingan", "jadwalkan_konten", "lihat_statistik", "selesaikan_unggahan", "siapkan_balasan", "siapkan_unggahan", "terbitkan_sekarang", "ubah_draf", "unggah_dari_tautan"]);
   assert.doesNotMatch(await readFile("lib/mcp.ts", "utf8"), /setujuiDraf|simpanDraf|cobaLagi|tandaiTerbit|pindahJadwal|kirimBalasan/);
 });
 

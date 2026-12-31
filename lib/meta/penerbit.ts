@@ -1,6 +1,6 @@
 import { env } from "../env";
 import type { Platform } from "../platform";
-import { meta } from "./http";
+import { meta, MetaGalat } from "./http";
 
 export type Kredensial = { id: string; token: string };
 export type Kiriman = { teks: string; media: { url: string; jenis: "gambar" | "video" }[] };
@@ -129,6 +129,13 @@ export const facebook = {
     return r.data.find((p) => rapi(p.message ?? "") === rapi(teks))?.id ?? null;
   },
 };
+
+/** Instagram hanya menyediakan hapus untuk Facebook Login, sedangkan aplikasi ini memakai Instagram Login. */
+export const BISA_HAPUS: Record<Platform, boolean> = { instagram: false, facebook: true, threads: true };
+export async function hapusDiPlatform(platform: Platform, k: Kredensial, id: string) {
+  const r = await meta<{ success?: boolean }>("DELETE", `${platform === "facebook" ? env.fbBase : env.threadsBase}/${id}`, k.token);
+  if (r.success !== true) throw new MetaGalat("Meta tidak memastikan postingannya terhapus.", false, false);
+}
 
 /** Tautan hanya pelengkap: kegagalannya tidak mengubah status terbit. */
 export async function ambilPermalink(platform: Platform, k: Kredensial, id: string): Promise<string | null> {

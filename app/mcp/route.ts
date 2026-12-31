@@ -3,6 +3,9 @@ import { env } from "@/lib/env";
 import { buatServerMcp } from "@/lib/mcp";
 import { aksesDari } from "@/lib/oauth";
 
+// Mengambil video dari tautan bisa memakan waktu.
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   const akses = await aksesDari(req.headers.get("authorization"));
   if (!akses) {

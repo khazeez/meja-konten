@@ -209,7 +209,7 @@ export const aksiPutus = async (_: Hasil, f: FormData) => jalankan(async () => {
 export const aksiIzin = async (_: Hasil, f: FormData) => jalankan(async () => {
   const boleh = teks(f, "aksi") === "nyala";
   await aturIzinKlien(teks(f, "id"), boleh);
-  return { ok: boleh ? "AI sekarang boleh mengatur jadwal dan posting." : "Izin AI dibatalkan." };
+  return { ok: boleh ? "AI sekarang boleh mengatur jadwal, posting, dan menghapus." : "Izin AI dibatalkan." };
 });
 export const aksiCabut = async (_: Hasil, f: FormData) => jalankan(async () => { await cabutKlien(teks(f, "id")); });
 

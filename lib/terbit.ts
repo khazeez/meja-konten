@@ -1,8 +1,9 @@
 import { kredensial } from "./akun";
 import { q } from "./db";
-import { alasanTidakBolehTerbit, catatRiwayat as catat, PILIH_DRAF, SISTEM, type Draf } from "./konten";
+import { Galat } from "./galat";
+import { alasanTidakBolehTerbit, catatPostinganTerhapus, catatRiwayat as catat, PILIH_DRAF, SISTEM, uuidSah, type Draf } from "./konten";
 import { MetaGalat } from "./meta/http";
-import { ambilPermalink, AWALAN_ANAK, facebook, penerbitContainer, type Kiriman, type Kredensial } from "./meta/penerbit";
+import { ambilPermalink, AWALAN_ANAK, BISA_HAPUS, facebook, hapusDiPlatform, penerbitContainer, type Kiriman, type Kredensial } from "./meta/penerbit";
 import { urlPublik } from "./gudang";
 import { NAMA } from "./platform";
 
@@ -37,6 +38,31 @@ export async function prosesTerbit() {
     }
   }));
   return siap.length;
+}
+
+/** Menghapus postingan yang sudah tayang. Tanpa `yakin`, hanya memeriksa dan mengembalikan yang akan dihapus. */
+export async function hapusPostinganOlehAi(brandId: number, id: string, yakin: boolean, pelaku: string) {
+  const [d] = uuidSah(id) ? await q<Draf>(`${PILIH_DRAF} where d.id = $1`, [id]) : [];
+  if (!d) throw new Galat("Draf tidak ditemukan.");
+  if (d.brand_id !== brandId) throw new Galat("Draf ini milik brand lain.");
+  if (d.status !== "terbit") throw new Galat("Konten ini belum terbit. Untuk yang belum terbit, pakai hapus_draf.");
+  const nama = NAMA[d.platform];
+  const sendiri = `Minta pengguna menghapusnya sendiri di ${nama}${d.permalink ? `: ${d.permalink}` : ""}.`;
+  if (!BISA_HAPUS[d.platform]) throw new Galat(`${nama} tidak menyediakan hapus postingan untuk jenis sambungan ini. ${sendiri}`);
+  if (!d.remote_id) throw new Galat(`Postingan ini tidak diterbitkan lewat aplikasi, jadi tidak bisa dihapus dari sini. ${sendiri}`);
+  const k = await kredensial(d.brand_id, d.platform);
+  if (!k) throw new Galat(`Akun ${nama} brand ini tidak tersambung. ${sendiri}`);
+  if (yakin) {
+    try {
+      await hapusDiPlatform(d.platform, k, d.remote_id);
+    } catch (e) {
+      if (!(e instanceof MetaGalat)) throw e;
+      const izin = e.kode === 10 || e.kode === 200;
+      throw new Galat(`${e.pasti ? "Tidak terhapus." : "Belum pasti terhapus."} ${e.message}${izin && d.platform === "threads" ? " Token Threads perlu izin threads_delete." : ""} ${e.pasti ? "" : "Cek dulu di platformnya. "}${sendiri}`);
+    }
+    await catatPostinganTerhapus(d.id, d.remote_id, pelaku);
+  }
+  return { topik: d.topik, platform: nama, teks: d.teks.slice(0, 300), tautan: d.permalink };
 }
 
 const tunda = (id: string, detik: number) =>

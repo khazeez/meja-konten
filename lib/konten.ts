@@ -279,6 +279,30 @@ export const batalkanJadwalOlehAi = (brandId: number, id: string, pelaku: string
   await catatRiwayat(q, id, "Jadwal dibatalkan, persetujuan tetap berlaku", pelaku);
 });
 
+const KOSONGKAN = `jadwal = null, kesalahan = null, percobaan = 0, coba_lagi_pada = null, container_id = null, container_pada = null, kirim_mulai = null, diubah_pada = now()`;
+
+/** Menyingkirkan yang belum terbit. Tidak dihapus permanen: pemilik bisa memulihkannya di halaman Persetujuan. */
+export const singkirkanOlehAi = (brandId: number, id: string, pelaku: string) => tx(async (q) => {
+  const d = await kunci(q, id, null);
+  if (d.brand_id !== brandId) throw new Galat("Draf ini milik brand lain.");
+  if (d.status === "terbit") throw new Galat("Konten ini sudah terbit. Pakai hapus_postingan.");
+  if (d.status === "ditolak") throw new Galat("Draf ini sudah disingkirkan.");
+  pastikanBisaDiubah(d);
+  await batalkanPersetujuan(q, d, "Dihapus asisten AI");
+  await q(`update draf set status = 'ditolak', catatan_revisi = null, ${KOSONGKAN} where id = $1`, [id]);
+  await catatRiwayat(q, id, "Draf dihapus, bisa dipulihkan", pelaku);
+});
+
+/** Dipanggil setelah postingannya benar-benar terhapus di platform. Isinya tetap disimpan dan bisa dipulihkan sebagai draf. */
+export const catatPostinganTerhapus = (id: string, remoteId: string, pelaku: string) => tx(async (q) => {
+  const d = await kunci(q, id, null);
+  if (d.status !== "terbit" || d.remote_id !== remoteId) return;
+  await catatRiwayat(q, id, `Postingan di ${NAMA[d.platform]} dihapus${d.permalink ? ` (${d.permalink})` : ""}`, pelaku);
+  await batalkanPersetujuan(q, d, "Postingan dihapus");
+  await q("delete from statistik where draf_id = $1", [id]);
+  await q(`update draf set status = 'ditolak', remote_id = null, permalink = null, terbit_pada = null, statistik_dicek_pada = null, ${KOSONGKAN} where id = $1`, [id]);
+});
+
 export const pindahJadwal = (id: string, jadwal: Date) => tx(async (q) => {
   const d = await kunci(q, id, null);
   pastikanBisaDiubah(d);
