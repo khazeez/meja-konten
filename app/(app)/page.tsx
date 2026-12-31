@@ -7,12 +7,13 @@ import { brandAktif } from "@/lib/aktif";
 import { ambilBrand } from "@/lib/brand";
 import { semuaAkun } from "@/lib/akun";
 import { ASISTEN, NAMA_ASISTEN } from "@/lib/asisten";
-import { wajibMasuk } from "@/lib/auth";
+import { ownerKini, wajibMasuk } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { daftarPercakapan } from "@/lib/inbox";
 import { daftarDraf, drafAntara, type Draf } from "@/lib/konten";
 import { klienAktif } from "@/lib/oauth";
 import { angkaRingkas } from "@/lib/angka";
+import { adaOwner } from "@/lib/owner";
 import { NAMA } from "@/lib/platform";
 import { ringkasStatistik } from "@/lib/statistik";
 import { dariWib, formatTanggal, geserHari, jamWib, keInputWib, seninDari, tanggalWib } from "@/lib/waktu";
@@ -27,10 +28,10 @@ export default async function Beranda() {
   const jam = Number(keInputWib(kini).slice(11, 13));
   const salam = jam < 4 ? "malam" : jam < 11 ? "pagi" : jam < 15 ? "siang" : jam < 18 ? "sore" : "malam";
   const senin = seninDari(hari);
-  const [draf, setuju, gagal, pekan, akun, percakapan, detak, brand, klien, statistik] = await Promise.all([
+  const [draf, setuju, gagal, pekan, akun, percakapan, detak, brand, klien, statistik, saya, ada] = await Promise.all([
     daftarDraf(id, ["draf"], 30), daftarDraf(id, ["disetujui"]), daftarDraf(id, ["gagal"]),
     drafAntara(id, dariWib(`${senin}T00:00`)!, dariWib(`${geserHari(senin, 7)}T00:00`)!), semuaAkun(id), daftarPercakapan(id),
-    q<{ hidup: boolean }>("select waktu > now() - interval '3 minutes' hidup from detak"), ambilBrand(id), klienAktif(), ringkasStatistik(id, 30),
+    q<{ hidup: boolean }>("select waktu > now() - interval '3 minutes' hidup from detak"), ambilBrand(id), klienAktif(), ringkasStatistik(id, 30), ownerKini(), adaOwner(),
   ]);
   const manual = setuju.filter((d) => d.jadwal && d.jadwal <= kini);
   const tampil = pekan.filter((d) => ["terjadwal", "memproses", "terbit"].includes(d.status))
@@ -57,8 +58,9 @@ export default async function Beranda() {
     <div className="tengah">
       <header className="kepala">
         <div>
-          <h1>Selamat {salam}{brand.nama && `, ${brand.nama}`}</h1>
+          <h1>Selamat {salam}{saya && `, ${saya.nama}`}</h1>
           <p className="redup">{formatTanggal(hari, { weekday: "long", day: "numeric", month: "long" })}</p>
+          {!ada && <Link className="kecil" href="/pengaturan?bagian=profil">Isi nama dan username kamu</Link>}
         </div>
         <Link className="tombol utama" href="/konten/baru">Tulis konten</Link>
       </header>

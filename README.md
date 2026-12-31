@@ -16,7 +16,7 @@ npm run migrate
 npm run dev
 ```
 
-Buka http://localhost:3000. Password ada di `.env`, baris `ADMIN_PASSWORD`. Di terminal kedua, jalankan penjadwal:
+Buka http://localhost:3000. Password ada di `.env`, baris `ADMIN_PASSWORD`. Username bebas saat pertama masuk, lalu buat di **Pengaturan > Profil**. Lupa username? Jalankan `select username from owner` di SQL Editor Supabase. Di terminal kedua, jalankan penjadwal:
 
 ```
 npm run worker

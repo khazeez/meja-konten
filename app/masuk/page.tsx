@@ -34,6 +34,7 @@ export default async function Masuk({ searchParams }: { searchParams: Promise<{ 
           <Form aksi={aksiMasuk}>
             <div className="tumpuk">
               <input type="hidden" name="lanjut" value={typeof lanjut === "string" ? lanjut : ""} />
+              <div><label htmlFor="username">Username</label><input id="username" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required autoFocus /></div>
               <div><label htmlFor="password">Password</label><Password /></div>
               <button className="tombol utama">Masuk</button>
             </div>

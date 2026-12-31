@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { aksiBrand, aksiCabut, aksiHapusAplikasi, aksiHapusBrand, aksiKeluar, aksiPutus } from "@/app/aksi";
+import { aksiBrand, aksiCabut, aksiHapusAplikasi, aksiHapusBrand, aksiKeluar, aksiOwner, aksiPutus } from "@/app/aksi";
 import { Form, Salin, TombolYakin } from "@/components/Form";
 import { IkonPlatform, Lambang } from "@/components/Ikon";
 import { SakelarIzin } from "@/components/Sakelar";
@@ -8,9 +8,10 @@ import { brandAktif } from "@/lib/aktif";
 import { ambilBrand, isiBrand } from "@/lib/brand";
 import { aplikasiMeta, semuaAkun } from "@/lib/akun";
 import { NAMA_ASISTEN } from "@/lib/asisten";
-import { wajibMasuk } from "@/lib/auth";
+import { ownerKini, wajibMasuk } from "@/lib/auth";
 import { publikHttps } from "@/lib/env";
 import { klienAktif, sumberMcp } from "@/lib/oauth";
+import { adaOwner } from "@/lib/owner";
 import { NAMA, PLATFORM, type Platform } from "@/lib/platform";
 import { lengkapWib } from "@/lib/waktu";
 
@@ -21,7 +22,7 @@ const IZIN: Record<Platform, string> = {
   threads: "Izin: threads_basic dan threads_content_publish. Tambahkan threads_manage_insights bila ingin melihat statistik.",
 };
 
-const MASUK = "Masuk dengan password aplikasi ini, lalu pilih Izinkan.";
+const MASUK = "Masuk dengan username dan password aplikasi ini, lalu pilih Izinkan.";
 const PANDUAN = [
   { id: "claude", ket: "Web, HP, desktop, dan Claude Code", langkah: [
     "Di Claude, buka pengaturan konektor.", "Tambahkan konektor buatan sendiri, lalu tempel alamat di atas.", MASUK,
@@ -37,14 +38,14 @@ const PANDUAN = [
   ], catatan: <>Google membuka fitur ini bertahap, jadi menunya bisa belum ada di akunmu. Alternatifnya Gemini CLI: jalankan <code>gemini mcp add --transport http meja-konten {"<alamat>"}</code>, lalu ketik <code>/mcp auth meja-konten</code>.</> },
 ] as const;
 
-const BAGIAN = { brand: "Brand", ai: "Asisten AI", akun: "Akun" };
+const BAGIAN = { brand: "Brand", ai: "Asisten AI", akun: "Akun", profil: "Profil" };
 
 export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ bagian?: string }> }) {
   await wajibMasuk();
   const { bagian: minta = "" } = await searchParams;
   const bagian = Object.hasOwn(BAGIAN, minta) ? minta : "brand";
   const { aktif, semua } = await brandAktif();
-  const [b, akun, klien, app, isi] = await Promise.all([ambilBrand(aktif.id), semuaAkun(aktif.id), klienAktif(), aplikasiMeta(), isiBrand(aktif.id)]);
+  const [b, akun, klien, app, isi, saya, ada] = await Promise.all([ambilBrand(aktif.id), semuaAkun(aktif.id), klienAktif(), aplikasiMeta(), isiBrand(aktif.id), ownerKini(), adaOwner()]);
   const banyak = semua.length > 1;
   return (
     <div className="kolom atur">
@@ -79,6 +80,17 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
             tanya={`Hapus ${aktif.nama} beserta ${isi.konten} konten, ${isi.media} media, pesan, dan sambungan akunnya? Hanya catatan riwayat yang tersisa. Ini tidak bisa dibatalkan.`} />
         </Form>}
       </section></>}
+
+      {bagian === "profil" && <section className="lembar">
+        <div><h2>Profil kamu</h2><p className="redup kecil">Nama dipakai untuk menyapa di Beranda. Username dipakai saat masuk, bersama passwordmu.</p></div>
+        {!saya && ada ? <p className="peringatan">Keluar dulu, lalu masuk lagi dengan username kamu.</p> : <Form aksi={aksiOwner} key={saya?.id}>
+          <div className="isian-brand">
+            <div><label htmlFor="nama-saya">Nama panggilan</label><input id="nama-saya" name="nama" defaultValue={saya?.nama} required maxLength={40} autoComplete="given-name" placeholder="Nama kamu" /></div>
+            <div><label htmlFor="username">Username</label><input id="username" name="username" defaultValue={saya?.username} required minLength={3} maxLength={30} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Tanpa spasi" /></div>
+          </div>
+          <div className="baris aksi-utama"><button className="tombol utama">Simpan</button></div>
+        </Form>}
+      </section>}
 
       {bagian === "ai" && <>
         <section className="lembar">

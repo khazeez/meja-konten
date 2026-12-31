@@ -1,3 +1,4 @@
+import { pelakuKini } from "./owner";
 import { NAMA_ASISTEN, type Asisten } from "./asisten";
 import { ambilBrand } from "./brand";
 import { q, tx, type Q } from "./db";
@@ -7,7 +8,6 @@ import { hash } from "./rahasia";
 import { lengkapWib } from "./waktu";
 
 /** Satu-satunya yang bisa menyetujui. Fungsi yang memakainya langsung tidak boleh dipanggil dari MCP. */
-const PEMILIK = "Pemilik";
 export const SISTEM = "Sistem";
 
 export type Draf = {
@@ -44,7 +44,7 @@ export async function buatKonten(
     for (const d of draf) {
       const [baru] = await q<{ id: string }>("insert into draf (konten_id, platform, teks, pembuka_lain, usulan_jadwal) values ($1,$2,$3,$4,$5) returning id",
         [id, d.platform, d.teks, d.pembuka_lain ?? [], d.usulan_jadwal ?? null]);
-      await catatRiwayat(q, baru.id, "Draf dibuat", k.sumber === "manual" ? PEMILIK : NAMA_ASISTEN[k.sumber]);
+      await catatRiwayat(q, baru.id, "Draf dibuat", k.sumber === "manual" ? pelakuKini() : NAMA_ASISTEN[k.sumber]);
     }
     return id;
   });
@@ -179,13 +179,13 @@ export type Aksi = { jenis: "simpan" | "bagikan-media" } | { jenis: "setujui"; j
 export const simpanDraf = (id: string, versi: number, u: { teks: string; media: string[] }, aksi: Aksi) => tx(async (q): Promise<boolean> => {
   const d = await kunci(q, id, versi);
   pastikanBisaDiubah(d);
-  const batal = await terapkan(q, d, u, PEMILIK);
+  const batal = await terapkan(q, d, u, pelakuKini());
   if (aksi.jenis !== "setujui") {
     if (aksi.jenis === "bagikan-media") {
       // Hanya mengisi yang masih kosong, jadi pilihan foto di versi lain tidak tertimpa.
       const lain = await q<{ id: string }>(
         "select id from draf d where konten_id = $1 and id <> $2 and status = 'draf' and not exists (select 1 from draf_media where draf_id = d.id)", [d.konten_id, id]);
-      for (const l of lain) await terapkan(q, await kunci(q, l.id, null), { media: u.media }, PEMILIK);
+      for (const l of lain) await terapkan(q, await kunci(q, l.id, null), { media: u.media }, pelakuKini());
     }
     return batal;
   }
@@ -206,11 +206,11 @@ async function setujui(q: Q, d: Draf, jadwal: Date | null) {
     await batalkanPersetujuan(q, d, "Diganti persetujuan baru");
     const [p] = await q<{ id: string }>(
       "insert into persetujuan (draf_id, teks, media, sidik, pelaku) values ($1,$2,$3,$4,$5) returning id",
-      [d.id, d.teks, JSON.stringify(d.media), sidikIsi(d), PEMILIK]);
+      [d.id, d.teks, JSON.stringify(d.media), sidikIsi(d), pelakuKini()]);
     await q("update draf set persetujuan_id = $2, catatan_revisi = null where id = $1", [d.id, p.id]);
-    await catatRiwayat(q, d.id, "Disetujui", PEMILIK);
+    await catatRiwayat(q, d.id, "Disetujui", pelakuKini());
   }
-  await jadwalkan(q, d.id, jadwal, PEMILIK);
+  await jadwalkan(q, d.id, jadwal, pelakuKini());
 }
 
 async function jadwalkan(q: Q, id: string, jadwal: Date | null, pelaku: string) {
@@ -237,17 +237,17 @@ export const mintaRevisi = (brandId: number, id: string, versi: number, mentah: 
   if (catatan.length > 1000) throw new Galat("Catatan revisi maksimal 1000 karakter.");
   await untukDiputuskan(q, brandId, id, versi, "draf");
   await q("update draf set catatan_revisi = $2 where id = $1", [id, catatan]);
-  await catatRiwayat(q, id, `Minta revisi: ${catatan}`, PEMILIK);
+  await catatRiwayat(q, id, `Minta revisi: ${catatan}`, pelakuKini());
 });
 export const tolakDraf = (brandId: number, id: string, versi: number) => tx(async (q) => {
   await untukDiputuskan(q, brandId, id, versi, "draf");
   await q("update draf set status = 'ditolak' where id = $1", [id]);
-  await catatRiwayat(q, id, "Ditolak", PEMILIK);
+  await catatRiwayat(q, id, "Ditolak", pelakuKini());
 });
 export const pulihkanDraf = (brandId: number, id: string, versi: number) => tx(async (q) => {
   await untukDiputuskan(q, brandId, id, versi, "ditolak");
   await q("update draf set status = 'draf' where id = $1", [id]);
-  await catatRiwayat(q, id, "Dipulihkan ke draf", PEMILIK);
+  await catatRiwayat(q, id, "Dipulihkan ke draf", pelakuKini());
 });
 
 /** Penjadwalan oleh asisten AI. Hanya mengatur waktu dari isi yang sudah disetujui pemilik, tidak pernah menyetujui. */
@@ -285,7 +285,7 @@ export const pindahJadwal = (id: string, jadwal: Date) => tx(async (q) => {
   if (!(await masihDisetujui(q, d))) throw new Galat("Setujui konten ini dulu sebelum menjadwalkannya.");
   const salah = await ditahan(q, d);
   if (salah.length) throw new Galat(salah.join(" "));
-  await jadwalkan(q, id, jadwal, PEMILIK);
+  await jadwalkan(q, id, jadwal, pelakuKini());
 });
 
 export const kembalikanKeDraf = (id: string, sudahDicekBelumTerbit: boolean) => tx(async (q) => {
@@ -293,7 +293,7 @@ export const kembalikanKeDraf = (id: string, sudahDicekBelumTerbit: boolean) => 
   pastikanBisaDiubah(sudahDicekBelumTerbit ? { ...d, kirim_mulai: null } : d);
   await batalkanPersetujuan(q, d, "Dikembalikan ke draf");
   await q("update draf set status = 'draf', usulan_jadwal = coalesce(jadwal, usulan_jadwal), jadwal = null, kesalahan = null, container_id = null, container_pada = null, kirim_mulai = null, diubah_pada = now() where id = $1", [id]);
-  await catatRiwayat(q, id, "Dikembalikan ke draf", PEMILIK);
+  await catatRiwayat(q, id, "Dikembalikan ke draf", pelakuKini());
 });
 
 /** Mengulang konten gagal. Jika hasil kirim terakhir belum pasti, penjadwal memeriksanya dulu. */
@@ -307,20 +307,20 @@ export const cobaLagi = (id: string, sudahDicekBelumTerbit: boolean) => tx(async
     `update draf set status = 'terjadwal', jadwal = now(), kesalahan = null, percobaan = 0, coba_lagi_pada = null,
        kirim_mulai = case when $2 then null else kirim_mulai end,
        container_id = case when $2 then null else container_id end where id = $1`, [id, sudahDicekBelumTerbit]);
-  await catatRiwayat(q, id, sudahDicekBelumTerbit ? "Dikirim ulang setelah dicek manual" : "Dicoba lagi", PEMILIK);
+  await catatRiwayat(q, id, sudahDicekBelumTerbit ? "Dikirim ulang setelah dicek manual" : "Dicoba lagi", pelakuKini());
 });
 
 export const tandaiTerbit = (id: string) => tx(async (q) => {
   const d = await kunci(q, id, null);
   if (!["disetujui", "gagal", "terjadwal"].includes(d.status)) throw new Galat("Konten ini belum disetujui atau sedang dikirim.");
   await q("update draf set status = 'terbit', terbit_pada = now(), kesalahan = null where id = $1", [id]);
-  await catatRiwayat(q, id, "Ditandai sudah terbit secara manual", PEMILIK);
+  await catatRiwayat(q, id, "Ditandai sudah terbit secara manual", pelakuKini());
 });
 
 export const hapusDraf = (id: string) => tx(async (q) => {
   const d = await kunci(q, id, null);
   if (d.status === "memproses") throw new Galat("Konten sedang dikirim, jadi belum bisa dihapus.");
-  await catatRiwayat(q, id, "Dihapus", PEMILIK);
+  await catatRiwayat(q, id, "Dihapus", pelakuKini());
   await q("delete from draf where id = $1", [id]);
   await q("delete from konten k where id = $1 and not exists (select 1 from draf where konten_id = k.id)", [d.konten_id]);
 });
@@ -330,7 +330,7 @@ export const hapusKonten = (id: string) => tx(async (q) => {
   if (!uuidSah(id)) throw new Galat("Konten tidak ditemukan.");
   const draf = await q<{ id: string; status: Status }>("select id, status from draf where konten_id = $1 for update", [id]);
   if (draf.some((d) => d.status === "memproses")) throw new Galat("Konten sedang dikirim, jadi belum bisa dihapus. Coba lagi sebentar.");
-  for (const d of draf) await catatRiwayat(q, d.id, "Dihapus", PEMILIK);
+  for (const d of draf) await catatRiwayat(q, d.id, "Dihapus", pelakuKini());
   await q("delete from draf where konten_id = $1", [id]);
   await q("delete from konten where id = $1", [id]);
 });

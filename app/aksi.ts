@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sambungkan, simpanAplikasi, type PilihanHalaman } from "@/lib/akun";
 import { pilihBrand } from "@/lib/aktif";
-import { keluar, masuk, wajibMasuk } from "@/lib/auth";
+import { kaitkanSesi, keluar, masuk, ownerKini, wajibMasuk } from "@/lib/auth";
 import { ambilBrand, buatBrand, hapusBrand, simpanBrand } from "@/lib/brand";
 import { jelaskanGalatDb, q } from "@/lib/db";
 import { Galat } from "@/lib/galat";
@@ -11,6 +11,7 @@ import { kirimBalasan, siapkanBalasan } from "@/lib/inbox";
 import * as K from "@/lib/konten";
 import { hapusMedia } from "@/lib/media";
 import { aturIzinKlien, cabutKlien } from "@/lib/oauth";
+import { sebagai, simpanOwner } from "@/lib/owner";
 import { PLATFORM, type Platform } from "@/lib/platform";
 import { dariWib } from "@/lib/waktu";
 
@@ -33,7 +34,7 @@ const jadwal = (f: FormData) => {
 async function jalankan(fn: () => Promise<Hasil | void>): Promise<Hasil> {
   await wajibMasuk();
   try {
-    const h = await fn();
+    const h = await sebagai((await ownerKini())?.nama, fn);
     revalidatePath("/", "layout");
     return h ?? {};
   } catch (e) {
@@ -44,7 +45,7 @@ async function jalankan(fn: () => Promise<Hasil | void>): Promise<Hasil> {
 
 export async function aksiMasuk(_: Hasil, f: FormData): Promise<Hasil> {
   try {
-    await masuk(teks(f, "password"));
+    await masuk(teks(f, "username"), teks(f, "password"));
   } catch (e) {
     if (e instanceof Galat) return { galat: e.message };
     const sebab = jelaskanGalatDb(e);
@@ -154,6 +155,13 @@ export async function aksiHapusKonten(_: Hasil, f: FormData): Promise<Hasil> {
 export const aksiHapusMedia = async (_: Hasil, f: FormData) => jalankan(async () => {
   if (!K.uuidSah(f.get("id"))) throw new Galat("Media tidak ditemukan.");
   await hapusMedia(teks(f, "id"));
+});
+
+export const aksiOwner = async (_: Hasil, f: FormData) => jalankan(async () => {
+  const kini = await ownerKini();
+  const id = await simpanOwner(kini?.id ?? null, { nama: teks(f, "nama"), username: teks(f, "username") });
+  if (!kini) await kaitkanSesi(id);
+  return { ok: "Profil tersimpan." };
 });
 
 export const aksiBrand = async (_: Hasil, f: FormData) => jalankan(async () => {
