@@ -59,7 +59,9 @@ export function Unggah({ brand, selesai, luas }: { brand: number; selesai?: (m: 
       const ke = semua.length > 1 ? ` ${i + 1} dari ${semua.length}` : "";
       setProses(`Mengunggah${ke}`);
       try {
-        selesai?.(await kirim(brand, b, (p) => setProses(p === 100 ? `Memproses${ke}` : `Mengunggah${ke}, ${p}%`)));
+        // Dikirim dulu di baris sendiri: isi selesai?.(...) tidak dijalankan sama sekali bila selesai tidak ada.
+        const m = await kirim(brand, b, (p) => setProses(p === 100 ? `Memproses${ke}` : `Mengunggah${ke}, ${p}%`));
+        selesai?.(m);
       } catch (e) {
         setGalat(`${b.name}: ${(e as Error).message}`);
         break;

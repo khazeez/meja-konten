@@ -8,6 +8,8 @@ import { acak } from "./rahasia";
 /** Tempat menyimpan foto dan video: Supabase Storage bila kuncinya terisi, selain itu disk server. */
 export const BUCKET = "meja-konten";
 export const diSupabase = () => !!env.supabaseSecret;
+/** Disk Vercel tidak bisa ditulisi, jadi di sana kunci Supabase wajib ada. */
+export const penyimpananSiap = () => diSupabase() || !process.env.VERCEL;
 
 const klien = () => createClient(env.supabaseUrl, env.supabaseSecret, { auth: { persistSession: false, autoRefreshToken: false } }).storage.from(BUCKET);
 export const lokasi = (berkas: string) => path.join(/* turbopackIgnore: true */ path.resolve(env.mediaDir), berkas);
