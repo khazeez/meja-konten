@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { aksiDraf } from "@/app/aksi";
 import { Form, Salin } from "@/components/Form";
-import { IkonPlatform } from "@/components/Ikon";
+import { IkonPlatform, Lambang } from "@/components/Ikon";
 import { Cap, KartuTopik, perTopik } from "@/components/Kartu";
 import { semuaAkun } from "@/lib/akun";
 import { wajibMasuk } from "@/lib/auth";
@@ -39,10 +39,10 @@ export default async function Beranda() {
   const topik = perTopik([...gagal, ...draf.filter((d) => !gagal.some((g) => g.konten_id === d.konten_id))]);
   const akunMasalah = akun.filter((a) => a.kesalahan || (a.kedaluwarsa && a.kedaluwarsa.getTime() - kini.getTime() < 7 * 86_400_000));
   const siap = [
-    { ok: !!(brand.gaya_bahasa || brand.contoh_caption.length), judul: "Ceritakan brand kamu", isi: "Supaya tulisan Claude mirip gayamu.", href: "/pengaturan" },
-    { ok: klien.length > 0, judul: "Sambungkan Claude", isi: "Kirim topik di chat, drafnya muncul di sini.", href: "/pengaturan?bagian=claude" },
-    { ok: akun.length > 0, judul: "Sambungkan akun", isi: "Supaya konten terbit sendiri sesuai jadwal.", href: "/pengaturan?bagian=akun" },
-  ];
+    { ok: !!(brand.gaya_bahasa || brand.contoh_caption.length), g: "pena", w: "jingga", judul: "Ceritakan brand kamu", isi: "Supaya tulisan Claude mirip gayamu.", href: "/pengaturan" },
+    { ok: klien.length > 0, g: "pesan", w: "ungu", judul: "Sambungkan Claude", isi: "Kirim topik di chat, drafnya muncul di sini.", href: "/pengaturan?bagian=claude" },
+    { ok: akun.length > 0, g: "tautan", w: "biru", judul: "Sambungkan akun", isi: "Supaya konten terbit sendiri sesuai jadwal.", href: "/pengaturan?bagian=akun" },
+  ] as const;
   const beres = siap.filter((s) => s.ok).length;
   const adaTugas = topik.length + manual.length + pesan.length + akunMasalah.length > 0;
 
@@ -59,19 +59,22 @@ export default async function Beranda() {
       {!detak[0]?.hidup && <p className="peringatan">Penjadwal belum menyala, jadi konten belum bisa terbit otomatis. {process.env.VERCEL ? "Di laptop, jalankan" : "Jalankan"} <code>{process.env.VERCEL ? "npm run jadwal" : "npm run worker"}</code>.</p>}
 
       <nav className="angka" aria-label="Ringkasan">
-        <Link href="/konten?status=draf"><span>Draf</span><strong>{perTopik(draf).length}</strong></Link>
-        <Link href="/konten?status=terjadwal"><span>Terjadwal minggu ini</span><strong>{tampil.filter((x) => x.d.status !== "terbit").length}</strong></Link>
-        <Link href="/konten?status=terbit"><span>Terbit minggu ini</span><strong>{tampil.filter((x) => x.d.status === "terbit").length}</strong></Link>
-        <Link href="/inbox"><span>Pesan baru</span><strong>{pesan.length}</strong></Link>
+        <Link href="/konten?status=draf"><Lambang g="pena" w="jingga" /><span>Draf</span><strong>{perTopik(draf).length}</strong></Link>
+        <Link href="/konten?status=terjadwal"><Lambang g="jam" w="biru" /><span>Terjadwal minggu ini</span><strong>{tampil.filter((x) => x.d.status !== "terbit").length}</strong></Link>
+        <Link href="/konten?status=terbit"><Lambang g="kirim" w="ungu" /><span>Terbit minggu ini</span><strong>{tampil.filter((x) => x.d.status === "terbit").length}</strong></Link>
+        <Link href="/inbox"><Lambang g="pesan" w="merah-muda" /><span>Pesan baru</span><strong>{pesan.length}</strong></Link>
       </nav>
 
       {beres < siap.length && (
         <section className="mulai">
           <div className="antara"><h2>Persiapan awal</h2><span className="kecil">{beres} dari {siap.length} selesai</span></div>
-          <ol>{siap.map((s) => (
-            <li key={s.href} className={s.ok ? "beres" : ""}>
-              <span className="cek" aria-hidden="true">{s.ok && <svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9" /></svg>}</span>
-              {s.ok ? <div><strong>{s.judul}</strong></div> : <Link href={s.href}><strong>{s.judul}</strong><p>{s.isi}</p></Link>}
+          <div className="kemajuan" aria-hidden="true">{siap.map((s) => <span key={s.href} className={s.ok ? s.w : ""} />)}</div>
+          <ol>{siap.map((s, i) => (
+            <li key={s.href} className={s.w}>
+              <Link href={s.href}>
+                <Lambang g={s.ok ? "cek" : s.g} w={s.w} />
+                <span><small>{s.ok ? "Selesai" : `Langkah ${i + 1}`}</small><strong>{s.judul}</strong><span className="redup">{s.isi}</span></span>
+              </Link>
             </li>
           ))}</ol>
         </section>
@@ -119,7 +122,7 @@ export default async function Beranda() {
           {Array.from({ length: 7 }, (_, i) => geserHari(senin, i)).map((t) => {
             const isi = tampil.filter((x) => tanggalWib(x.waktu) === t);
             return (
-              <Link key={t} href={`/kalender?mode=minggu&tanggal=${t}`} className={t === hari ? "kini" : t < hari ? "lewat" : ""}
+              <Link key={t} href={`/kalender?tanggal=${t}`} className={t === hari ? "kini" : t < hari ? "lewat" : ""}
                 aria-current={t === hari ? "date" : undefined}
                 aria-label={`${formatTanggal(t, { weekday: "long", day: "numeric", month: "long" })}, ${isi.length} konten`}>
                 <span className="pekan-hari">{formatTanggal(t, { weekday: "short" })}</span>

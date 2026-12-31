@@ -9,6 +9,18 @@ const GLIF: Record<Platform, React.ReactNode> = {
 export const IkonPlatform = ({ p }: { p: Platform }) => (
   <svg className={`ikon ${p}`} viewBox="0 0 24 24" aria-hidden="true"><rect className="alas" width="24" height="24" rx="7" />{GLIF[p]}</svg>
 );
+const GAMBAR = {
+  pena: "M5 19l1-4L15.5 5.5a2 2 0 0 1 3 3L9 18zM13.5 7.5l3 3",
+  jam: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 8v4.5l3 1.8",
+  kirim: "M20 4 4 10.5l6.5 3L13.5 20zM10.5 13.5 20 4",
+  pesan: "M4 5.5h16v11H11l-4 3.5v-3.5H4z",
+  tautan: "M10 14a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.5 6.8M14 10a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.3-1.3",
+  cek: "m6 12.5 4 4 8-9",
+};
+/** Ikon kecil di atas alas berwarna. Hiasan saja, selalu didampingi teks. */
+export const Lambang = ({ g, w }: { g: keyof typeof GAMBAR; w: "biru" | "ungu" | "jingga" | "merah-muda" }) => (
+  <span className={`lambang ${w}`} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={GAMBAR[g]} /></svg></span>
+);
 export const Logo = () => (
   <span className="logo">
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" /><path d="M8.5 10.5h15M8.5 16h15M8.5 21.5h8" /></svg>

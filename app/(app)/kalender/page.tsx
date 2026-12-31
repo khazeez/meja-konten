@@ -1,24 +1,24 @@
 import Link from "next/link";
 import { aksiDraf } from "@/app/aksi";
 import { Form } from "@/components/Form";
-import { IkonPlatform } from "@/components/Ikon";
+import { KalenderBulan, type IsiHari } from "@/components/KalenderBulan";
 import { Cap, StatusChip } from "@/components/Kartu";
 import { wajibMasuk } from "@/lib/auth";
 import { drafAntara, type Draf } from "@/lib/konten";
+import { PLATFORM } from "@/lib/platform";
 import { dariWib, formatTanggal, geserBulan, geserHari, jamWib, keInputWib, seninDari, tanggalSah, tanggalWib } from "@/lib/waktu";
 
 export const metadata = { title: "Kalender" };
-type Cari = { mode?: string; tanggal?: string };
 
-export default async function Kalender({ searchParams }: { searchParams: Promise<Cari> }) {
+export default async function Kalender({ searchParams }: { searchParams: Promise<{ tanggal?: string }> }) {
   await wajibMasuk();
-  const c = await searchParams;
+  const { tanggal: minta } = await searchParams;
   const hariIni = tanggalWib(new Date());
-  const tanggal = tanggalSah(c.tanggal) ? c.tanggal : hariIni;
-  const bulanan = c.mode === "bulan";
-  const awal = seninDari(bulanan ? `${tanggal.slice(0, 7)}-01` : tanggal);
+  const tanggal = tanggalSah(minta) ? minta : hariIni;
+  const bulan = tanggal.slice(0, 7);
+  const awal = seninDari(`${bulan}-01`);
   const akhirBulan = geserHari(geserBulan(tanggal, 1), -1);
-  const jumlah = bulanan ? Math.ceil((Date.parse(akhirBulan) - Date.parse(awal) + 86_400_000) / (7 * 86_400_000)) * 7 : 7;
+  const jumlah = Math.ceil((Date.parse(akhirBulan) - Date.parse(awal) + 86_400_000) / (7 * 86_400_000)) * 7;
   const hari = Array.from({ length: jumlah }, (_, i) => geserHari(awal, i));
   const draf = await drafAntara(dariWib(`${awal}T00:00`)!, dariWib(`${geserHari(awal, jumlah)}T00:00`)!);
   const per = new Map<string, Draf[]>();
@@ -26,76 +26,57 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
     const t = tanggalWib((d.terbit_pada ?? d.jadwal)!);
     per.set(t, [...(per.get(t) ?? []), d]);
   }
-  const url = (mode: string, t: string) => `/kalender?mode=${mode}&tanggal=${t}`;
-  const mode = bulanan ? "bulan" : "minggu";
-  const geser = (n: number) => (bulanan ? geserBulan(tanggal, n) : geserHari(awal, 7 * n));
-  const judul = bulanan ? formatTanggal(tanggal, { month: "long", year: "numeric" })
-    : `${formatTanggal(awal, { day: "numeric", month: "short" })} – ${formatTanggal(hari[6], { day: "numeric", month: "short", year: "numeric" })}`;
+  const isi: Record<string, IsiHari> = {};
+  for (const [t, l] of per) {
+    isi[t] = {
+      jumlah: l.length,
+      nada: l.some((d) => d.status === "gagal") ? "gagal" : l.every((d) => d.status === "terbit") ? "selesai" : "akan",
+      platform: PLATFORM.filter((p) => l.some((d) => d.platform === p)),
+      daftar: <ul className="daftar">{l.map((d) => <Acara key={d.id} d={d} />)}</ul>,
+    };
+  }
+  const tulis = Object.fromEntries(hari.filter((t) => t >= hariIni).map((t) =>
+    [t, <Link key={t} className="tombol" href={`/konten/baru?tanggal=${t}`}>Tulis untuk tanggal ini</Link>]));
+  // Pindah bulan membuka hari ini bila ada di bulan itu, selain itu tanggal satu.
+  const tuju = (n: number) => {
+    const t = geserBulan(tanggal, n);
+    return `/kalender?tanggal=${t.slice(0, 7) === hariIni.slice(0, 7) ? hariIni : t}`;
+  };
 
   return (
     <>
       <header className="kepala">
-        <h1>Kalender</h1>
-        <nav className="saring" aria-label="Tampilan">
-          <Link href={url("minggu", tanggal)} aria-current={!bulanan ? "page" : undefined}>Per minggu</Link>
-          <Link href={url("bulan", tanggal)} aria-current={bulanan ? "page" : undefined}>Per bulan</Link>
+        <h1>{formatTanggal(tanggal, { month: "long", year: "numeric" })}</h1>
+        <nav className="baris geser-bulan" aria-label="Pindah bulan">
+          <Link className="tombol" href={tuju(-1)} aria-label="Bulan sebelumnya">←</Link>
+          <Link className="tombol" href={`/kalender?tanggal=${hariIni}`}>Hari ini</Link>
+          <Link className="tombol" href={tuju(1)} aria-label="Bulan berikutnya">→</Link>
         </nav>
       </header>
-      <div className="antara navigasi">
-        <Link className="tombol" href={url(mode, geser(-1))} aria-label="Sebelumnya">←</Link>
-        <h2>{judul}</h2>
-        <Link className="tombol" href={url(mode, geser(1))} aria-label="Berikutnya">→</Link>
-      </div>
-      {bulanan ? (
-        <>
-          <div className="bulan">
-            {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((h) => <span key={h} className="nama-hari">{h}</span>)}
-            {hari.map((t) => {
-              const isi = per.get(t) ?? [];
-              return (
-                <Link key={t} href={url("bulan", t)} scroll={false}
-                  className={`sel${t.slice(0, 7) !== tanggal.slice(0, 7) ? " luar" : ""}${t === hariIni ? " kini" : ""}`}
-                  aria-current={t === tanggal ? "date" : undefined}
-                  aria-label={`${formatTanggal(t, { day: "numeric", month: "long" })}, ${isi.length} konten`}>
-                  <span>{Number(t.slice(8))}</span>
-                  <span className="titik-titik">{isi.slice(0, 4).map((d) => <IkonPlatform key={d.id} p={d.platform} />)}</span>
-                </Link>
-              );
-            })}
-          </div>
-          <Hari t={tanggal} isi={per.get(tanggal) ?? []} kini={tanggal === hariIni} />
-        </>
-      ) : <div className="minggu">{hari.map((t) => <Hari key={t} t={t} isi={per.get(t) ?? []} kini={t === hariIni} />)}</div>}
+      <KalenderBulan hari={hari} isi={isi} bulan={bulan} hariIni={hariIni} awal={tanggal} kosong={tulis} />
     </>
   );
 }
 
-function Hari({ t, isi, kini }: { t: string; isi: Draf[]; kini: boolean }) {
+function Acara({ d }: { d: Draf }) {
   return (
-    <section className="hari">
-      <h3>{formatTanggal(t, { weekday: "long", day: "numeric", month: "short" })}{kini && <span className="kini-label"> Hari ini</span>}</h3>
-      {isi.length === 0 ? <p className="redup kecil">Belum ada konten</p> : (
-        <ul className="daftar">{isi.map((d) => (
-          <li key={d.id} className="acara">
-            <time>{jamWib((d.terbit_pada ?? d.jadwal)!)}</time>
-            <div>
-              <Link href={`/konten/${d.konten_id}?p=${d.platform}`}><strong>{d.topik}</strong></Link>
-              <div className="baris rapat"><Cap p={d.platform} /><StatusChip s={d.status} /></div>
-              {["terjadwal", "disetujui"].includes(d.status) && (
-                <details><summary>Pindahkan jadwal</summary>
-                  <Form aksi={aksiDraf}>
-                    <input type="hidden" name="id" value={d.id} />
-                    <div className="baris">
-                      <input type="datetime-local" name="jadwal" aria-label="Jadwal baru (WIB)" defaultValue={keInputWib(d.jadwal!)} required />
-                      <button className="tombol" name="aksi" value="pindah">Simpan</button>
-                    </div>
-                  </Form>
-                </details>
-              )}
-            </div>
-          </li>
-        ))}</ul>
-      )}
-    </section>
+    <li className="acara">
+      <time>{jamWib((d.terbit_pada ?? d.jadwal)!)}</time>
+      <div>
+        <Link href={`/konten/${d.konten_id}?p=${d.platform}`}><strong>{d.topik}</strong></Link>
+        <div className="baris"><Cap p={d.platform} /><StatusChip s={d.status} /></div>
+        {["terjadwal", "disetujui"].includes(d.status) && (
+          <details><summary>Pindahkan jadwal</summary>
+            <Form aksi={aksiDraf}>
+              <input type="hidden" name="id" value={d.id} />
+              <div className="baris">
+                <input type="datetime-local" name="jadwal" aria-label="Jadwal baru (WIB)" defaultValue={keInputWib(d.jadwal!)} required />
+                <button className="tombol" name="aksi" value="pindah">Simpan</button>
+              </div>
+            </Form>
+          </details>
+        )}
+      </div>
+    </li>
   );
 }

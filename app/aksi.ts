@@ -58,9 +58,11 @@ export async function aksiKeluar() {
 export async function aksiKontenBaru(_: Hasil, f: FormData): Promise<Hasil> {
   let id = "";
   const h = await jalankan(async () => {
+    // Dari kalender: tanggalnya jadi usulan, jam 09.00 atau 19.00 bila pagi sudah lewat.
+    const usulan = ["09:00", "19:00"].map((j) => dariWib(`${teks(f, "tanggal")}T${j}`)).find((d) => d && d.getTime() > Date.now()) ?? null;
     id = await K.buatKonten(
       { topik: teks(f, "topik"), tujuan: teks(f, "tujuan"), catatan: teks(f, "catatan"), sumber: "manual" },
-      PLATFORM.filter((p) => f.getAll("platform").includes(p)).map((p) => ({ platform: p, teks: "" })));
+      PLATFORM.filter((p) => f.getAll("platform").includes(p)).map((p) => ({ platform: p, teks: "", usulan_jadwal: usulan })));
   });
   if (h.galat) return h;
   redirect(`/konten/${id}`);
