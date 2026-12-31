@@ -90,7 +90,7 @@ Tanpa akun tersambung, aplikasi tetap berguna: saat jadwal tiba, konten muncul d
 
 ## Statistik
 
-Halaman **Statistik** menampilkan jumlah dilihat, suka, komentar, dan dibagikan untuk konten yang terbit lewat aplikasi. Di HP, buka dari Beranda. Asisten AI bisa membacanya lewat `lihat_statistik`.
+Halaman **Statistik** menampilkan jumlah dilihat, suka, komentar, dan dibagikan untuk konten yang terbit lewat aplikasi. Ringkasannya tampil di Beranda. Asisten AI bisa membacanya lewat `lihat_statistik`.
 
 - Token perlu izin tambahan: `instagram_business_manage_insights`, `threads_manage_insights`, dan `read_insights` untuk Facebook. Tanpa izin ini, konten tetap bisa terbit.
 - Angka dibaca tiap 6 jam selama dua hari pertama, lalu sekali sehari sampai 90 hari.

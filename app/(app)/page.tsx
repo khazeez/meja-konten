@@ -12,7 +12,7 @@ import { q } from "@/lib/db";
 import { daftarPercakapan } from "@/lib/inbox";
 import { daftarDraf, drafAntara, type Draf } from "@/lib/konten";
 import { klienAktif } from "@/lib/oauth";
-import { angkaPenuh } from "@/lib/angka";
+import { angkaRingkas } from "@/lib/angka";
 import { NAMA } from "@/lib/platform";
 import { ringkasStatistik } from "@/lib/statistik";
 import { dariWib, formatTanggal, geserHari, jamWib, keInputWib, seninDari, tanggalWib } from "@/lib/waktu";
@@ -78,10 +78,6 @@ export default async function Beranda() {
         </Link>
       )}
 
-      {(akun.length > 0 || statistik.pos.length > 0) && <Link href="/statistik" className="tunggu biru"><Lambang g="grafik" w="biru" />
-        <span><strong>{statistik.total.dilihat === null ? "Statistik" : `${angkaPenuh(statistik.total.dilihat)} kali dilihat`}</strong><span className="redup">{statistik.total.dilihat === null ? "Lihat berapa orang yang melihat dan menyukai kontenmu." : "Dari konten yang terbit 30 hari terakhir."}</span></span><span aria-hidden="true">→</span>
-      </Link>}
-
       {lanjut >= 0 && (
         <section className="mulai">
           <div><h2>Sebelum mulai</h2><p className="redup">{siap.filter((s) => !s.ok).length === 1 ? "Tinggal satu langkah lagi." : `Tinggal ${siap.filter((s) => !s.ok).length} langkah lagi.`}</p></div>
@@ -94,6 +90,16 @@ export default async function Beranda() {
           ))}</ol>
         </section>
       )}
+
+      <section>
+        <div className="antara"><h2>Statistik 30 hari terakhir</h2><Link href="/statistik" className="kecil">Lihat semua</Link></div>
+        <nav className="angka tiga" aria-label="Statistik 30 hari terakhir">
+          <Link href="/statistik"><Lambang g="mata" w="biru" /><span>Dilihat</span><strong>{angkaRingkas(statistik.total.dilihat)}</strong></Link>
+          <Link href="/statistik"><Lambang g="suka" w="merah-muda" /><span>Suka</span><strong>{angkaRingkas(statistik.total.suka)}</strong></Link>
+          <Link href="/statistik"><Lambang g="pesan" w="ungu" /><span>Komentar</span><strong>{angkaRingkas(statistik.total.komentar)}</strong></Link>
+        </nav>
+        {!statistik.terukur && <p className="redup kecil">{akun.length ? "Angkanya muncul setelah ada konten yang terbit lewat aplikasi." : "Angkanya muncul setelah akun media sosial terhubung dan ada konten yang terbit lewat aplikasi."}</p>}
+      </section>
 
       <section>
         <div className="antara"><h2>Asisten AI</h2><Link href="/pengaturan?bagian=ai" className="kecil">{klien.length ? "Kelola" : "Sambungkan"}</Link></div>
