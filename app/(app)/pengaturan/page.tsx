@@ -47,30 +47,36 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
   const [b, akun, klien, app, isi] = await Promise.all([ambilBrand(aktif.id), semuaAkun(aktif.id), klienAktif(), aplikasiMeta(), isiBrand(aktif.id)]);
   const banyak = semua.length > 1;
   return (
-    <div className="kolom">
-      <h1>Pengaturan</h1>
+    <div className="kolom atur">
+      <header className="kepala"><h1>Pengaturan</h1><form action={aksiKeluar}><button className="teks">Keluar</button></form></header>
       <nav className="saring" aria-label="Bagian pengaturan">
         {Object.entries(BAGIAN).map(([k, n]) => <Link key={k} href={`/pengaturan?bagian=${k}`} aria-current={k === bagian ? "page" : undefined}>{n}</Link>)}
       </nav>
       {/* key per brand: tanpa itu isian brand sebelumnya tertinggal setelah berganti, lalu bisa tersimpan ke brand yang salah. */}
       {bagian === "brand" && <><section className="lembar" key={b.id}>
-        <div><h2>{b.nama ? `Tentang ${b.nama}` : "Ceritakan brand kamu"}</h2><p className="redup">Asisten AI membaca ini sebelum menulis.</p></div>
+        <div><h2>{b.nama ? `Tentang ${b.nama}` : "Ceritakan brand kamu"}</h2><p className="redup kecil">Asisten AI membaca ini sebelum menulis.</p></div>
         <Form aksi={aksiBrand}>
           <input type="hidden" name="brand" value={b.id} />
-          <div className="tumpuk">
-            <div><label htmlFor="nama">Nama brand</label><input id="nama" name="nama" defaultValue={b.nama} required maxLength={80} /></div>
-            <div><label htmlFor="gaya">Gaya bahasa</label><textarea id="gaya" name="gaya_bahasa" rows={3} defaultValue={b.gaya_bahasa} placeholder="Santai, pakai aku dan kamu, kalimat pendek" /></div>
-            <div><label htmlFor="audiens">Audiens</label><textarea id="audiens" name="audiens" rows={2} defaultValue={b.audiens} /></div>
-            <div><label htmlFor="terlarang">Kata terlarang <span className="redup">(pisahkan dengan koma)</span></label><textarea id="terlarang" name="kata_terlarang" rows={2} defaultValue={b.kata_terlarang.join(", ")} /></div>
-            <ContohCaption awal={b.contoh_caption} />
-            <div><label htmlFor="catatan">Catatan lain</label><textarea id="catatan" name="catatan" rows={2} defaultValue={b.catatan} /></div>
-            <div><button className="tombol utama">Simpan profil</button></div>
+          <div className="isian-brand">
+            <div className="tumpuk">
+              <div><label htmlFor="nama">Nama brand</label><input id="nama" name="nama" defaultValue={b.nama} required maxLength={80} /></div>
+              <div><label htmlFor="gaya">Gaya bahasa</label><textarea id="gaya" name="gaya_bahasa" rows={2} defaultValue={b.gaya_bahasa} placeholder="Santai, pakai aku dan kamu, kalimat pendek" /></div>
+              <div><label htmlFor="audiens">Audiens</label><textarea id="audiens" name="audiens" rows={2} defaultValue={b.audiens} /></div>
+            </div>
+            <div className="tumpuk">
+              <ContohCaption awal={b.contoh_caption} />
+              <div><label htmlFor="terlarang">Kata terlarang <span className="redup">(pisahkan dengan koma)</span></label><textarea id="terlarang" name="kata_terlarang" rows={2} defaultValue={b.kata_terlarang.join(", ")} /></div>
+              <div><label htmlFor="catatan">Catatan lain</label><textarea id="catatan" name="catatan" rows={2} defaultValue={b.catatan} /></div>
+            </div>
           </div>
+          <div className="baris aksi-utama"><button className="tombol utama">Simpan profil</button></div>
         </Form>
       </section>
-      <section className="lembar" key={`hapus-${b.id}`}>
-        <div><h2>Brand lain</h2><p className="redup">{banyak ? `Kamu punya ${semua.length} brand. Ganti lewat nama brand di atas menu.` : "Kelola beberapa brand atau proyek dari satu aplikasi."}</p></div>
-        <div className="baris"><Link className="tombol" href="/brand/baru">Tambah brand</Link></div>
+      <section className="lembar brand-lain" key={`hapus-${b.id}`}>
+        <div className="antara">
+          <div><h2>Brand lain</h2><p className="redup kecil">{banyak ? `Kamu punya ${semua.length} brand. Ganti lewat nama brand di atas menu.` : "Kelola beberapa brand dari satu aplikasi."}</p></div>
+          <Link className="tombol" href="/brand/baru">Tambah brand</Link>
+        </div>
         {banyak && <Form aksi={aksiHapusBrand}>
           <input type="hidden" name="brand" value={b.id} />
           <TombolYakin label={`Hapus ${aktif.nama}`} className="tombol bahaya" value="hapus" ya="Ya, hapus permanen"
@@ -80,96 +86,87 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
 
       {bagian === "ai" && <>
         <section className="lembar">
-          <div><h2>Sambungkan asisten AI</h2><p className="redup">Alamat ini sama untuk Claude, ChatGPT, dan Gemini.</p></div>
-          <div className="baris"><code className="alamat">{sumberMcp()}</code><Salin teks={sumberMcp()} label="Salin alamat" /></div>
+          <div className="antara">
+            <div><h2>Alamat sambungan</h2><p className="redup kecil">Sama untuk semua asisten AI.</p></div>
+            <div className="baris"><code className="alamat">{sumberMcp()}</code><Salin teks={sumberMcp()} label="Salin alamat" /></div>
+          </div>
           {!publikHttps() && <p className="peringatan">Alamat ini belum publik, jadi belum bisa dijangkau asisten AI di web dan HP. Deploy aplikasinya dulu.</p>}
         </section>
         <ul className="daftar">
           {PANDUAN.map((g) => {
             const ada = klien.filter((k) => k.asisten === g.id);
+            const cara = (
+              <div className="tumpuk rapat">
+                <ol className="langkah">{g.langkah.map((l, n) => <li key={n}><span>{l}</span></li>)}</ol>
+                {g.catatan && <p className="redup kecil">{g.catatan}</p>}
+              </div>
+            );
             return (
-              <li key={g.id} className="akun-baris">
-                <div className="akun-atas">
-                  <Lambang g="pesan" />
-                  <div><strong>{NAMA_ASISTEN[g.id]}</strong><span className="redup kecil">{g.ket}</span></div>
-                  {ada.length > 0 && <span className="status terbit">Tersambung</span>}
-                </div>
-                {ada.map((k) => <Sambungan key={k.id} k={k} />)}
-                <details><summary>{ada.length ? "Sambungkan di perangkat lain" : "Cara menyambungkan"}</summary>
-                  <div className="tumpuk rapat">
-                    <ol className="langkah">{g.langkah.map((l, n) => <li key={n}><span>{l}</span></li>)}</ol>
-                    {g.catatan && <p className="redup kecil">{g.catatan}</p>}
-                  </div>
-                </details>
-              </li>
+              <Baris key={g.id} ikon={<Lambang g={ada.length ? "cek" : "pesan"} w={ada.length ? "hijau" : undefined} />} nama={NAMA_ASISTEN[g.id]} ket={g.ket} aksi="Sambungkan"
+                status={ada.length ? <span className="status terbit">Tersambung</span> : null} bawah={ada.map((k) => <SakelarIzin key={k.id} id={k.id} nama={k.nama} nyala={k.bolehJadwal} />)}>
+                {ada.map((k) => <Putuskan key={k.id} k={k} />)}
+                {ada.length ? <details><summary>Sambungkan di perangkat lain</summary>{cara}</details> : cara}
+              </Baris>
             );
           })}
           {klien.filter((k) => k.asisten === "ai").map((k) => (
-            <li key={k.id} className="akun-baris">
-              <div className="akun-atas"><Lambang g="pesan" /><div><strong>{k.nama}</strong><span className="redup kecil">Asisten lain</span></div><span className="status terbit">Tersambung</span></div>
-              <Sambungan k={k} />
-            </li>
+            <Baris key={k.id} ikon={<Lambang g="cek" w="hijau" />} nama={k.nama} ket="Asisten lain" status={<span className="status terbit">Tersambung</span>}
+              bawah={<SakelarIzin id={k.id} nama={k.nama} nyala={k.bolehJadwal} />}><Putuskan k={k} /></Baris>
           ))}
         </ul>
         <p className="redup kecil">Asisten AI bisa menulis draf. Menyetujui konten dan mengirim balasan pesan tetap hanya kamu.</p>
       </>}
 
       {bagian === "akun" && <section key={b.id}>
-        <div><h2>Akun media sosial{banyak && ` ${aktif.nama}`}</h2><p className="redup">Token dibuat di Meta for Developers. Setelah disimpan, token dienkripsi dan tidak ditampilkan lagi.</p></div>
+        <p className="redup kecil">{banyak && `Akun untuk ${aktif.nama}. `}Token dibuat di Meta for Developers. Setelah disimpan, token dienkripsi dan tidak ditampilkan lagi.</p>
         <ul className="daftar">
           {PLATFORM.map((p) => {
             const a = akun.find((x) => x.platform === p);
             return (
-              <li key={p} className={`akun-baris ${p}`}>
-                <div className="akun-atas">
-                  <IkonPlatform p={p} />
-                  <div><strong>{NAMA[p]}</strong><span className="redup kecil">{a?.nama ?? "Belum tersambung"}</span></div>
-                  {a && <span className={`status ${a.kesalahan ? "gagal" : "terbit"}`}>{a.kesalahan ? "Bermasalah" : "Tersambung"}</span>}
-                </div>
-                {a?.kesalahan && <p className="galat">{a.kesalahan}</p>}
-                {a ? (
-                  <details><summary>Kelola</summary>
-                    <div className="tumpuk">
-                      <p className="redup kecil">{a.kedaluwarsa ? `Token berlaku sampai ${lengkapWib(a.kedaluwarsa)}, diperpanjang otomatis.` : p === "facebook" ? "Token Halaman diperiksa setiap hari." : "Masa berlaku token diketahui setelah pemeriksaan pertama, dalam 24 jam."}</p>
-                      <FormToken brand={b.id} p={p} ganti />
-                      <Form aksi={aksiPutus}><input type="hidden" name="brand" value={b.id} /><input type="hidden" name="platform" value={p} /><TombolYakin label="Putuskan akun" tanya="Putuskan akun ini?" ya="Ya, putuskan" value="putus" /></Form>
-                    </div>
-                  </details>
-                ) : (
-                  <details><summary>Sambungkan</summary>
-                    <div className="tumpuk rapat"><p className="redup kecil">{IZIN[p]}</p><FormToken brand={b.id} p={p} ganti={false} /></div>
-                  </details>
-                )}
-              </li>
+              <Baris key={p} kelas={p} ikon={<IkonPlatform p={p} />} nama={NAMA[p]} ket={a?.nama ?? "Belum tersambung"} aksi="Sambungkan"
+                status={a ? <span className={`status ${a.kesalahan ? "gagal" : "terbit"}`}>{a.kesalahan ? "Bermasalah" : "Tersambung"}</span> : null}
+                bawah={a?.kesalahan ? <p className="galat">{a.kesalahan}</p> : null}>
+                {a ? <>
+                  <p className="redup kecil">{a.kedaluwarsa ? `Token berlaku sampai ${lengkapWib(a.kedaluwarsa)}, diperpanjang otomatis.` : p === "facebook" ? "Token Halaman diperiksa setiap hari." : "Masa berlaku token diketahui setelah pemeriksaan pertama, dalam 24 jam."}</p>
+                  <FormToken brand={b.id} p={p} ganti />
+                  <Form aksi={aksiPutus}><input type="hidden" name="brand" value={b.id} /><input type="hidden" name="platform" value={p} /><TombolYakin label="Putuskan akun" tanya="Putuskan akun ini?" ya="Ya, putuskan" value="putus" /></Form>
+                </> : <><p className="redup kecil">{IZIN[p]}</p><FormToken brand={b.id} p={p} ganti={false} /></>}
+              </Baris>
             );
           })}
+          <Baris ikon={<Lambang g="tautan" />} nama="Aplikasi Meta" ket={app ? `${app.nama}, App ID ${app.app_id}` : "Isi dulu sebelum menyambungkan Facebook"} aksi="Isi"
+            status={app ? <span className="status terbit">Tersimpan</span> : null}>
+            <p className="redup kecil">{banyak && "Dipakai bersama semua brand. "}Membuat token Facebook tahan lama. Salin dari App settings &gt; Basic di Meta.</p>
+            <FormAplikasi appId={app?.app_id} />
+            {app && <Form aksi={aksiHapusAplikasi}><TombolYakin label="Hapus App ID" tanya="Hapus App ID dan Secret?" ya="Ya, hapus" value="hapus" /></Form>}
+          </Baris>
         </ul>
-        <div><h2>Aplikasi Meta</h2><p className="redup">{banyak && "Dipakai bersama semua brand. "}Isi sebelum menyambungkan Facebook, supaya tokennya tahan lama. Salin dari App settings &gt; Basic di Meta.</p></div>
-        <div className="lembar">
-          {app ? <>
-            <div className="antara"><div><strong>{app.nama}</strong><p className="redup kecil">App ID {app.app_id}</p></div><span className="status terbit">Tersimpan</span></div>
-            <details><summary>Kelola</summary>
-              <div className="tumpuk"><FormAplikasi appId={app.app_id} /><Form aksi={aksiHapusAplikasi}><TombolYakin label="Hapus App ID" tanya="Hapus App ID dan Secret?" ya="Ya, hapus" value="hapus" /></Form></div>
-            </details>
-          </> : <FormAplikasi />}
-        </div>
       </section>}
-      <form action={aksiKeluar}><button className="tombol">Keluar dari aplikasi</button></form>
     </div>
   );
 }
 
-function Sambungan({ k }: { k: Awaited<ReturnType<typeof klienAktif>>[number] }) {
+/** Satu baris yang terbuka saat diklik, supaya halaman tetap pendek. `bawah` selalu terlihat. */
+function Baris({ ikon, nama, ket, status, aksi, kelas = "", bawah, children }: {
+  ikon: React.ReactNode; nama: string; ket: string; status: React.ReactNode; aksi?: string; kelas?: string; bawah?: React.ReactNode; children: React.ReactNode;
+}) {
   return (
-    <div className="sambungan">
-      <SakelarIzin id={k.id} nama={k.nama} nyala={k.bolehJadwal} />
-      <details><summary>Kelola</summary>
-        <Form aksi={aksiCabut}>
-          <input type="hidden" name="id" value={k.id} />
-          <div className="antara"><span className="redup kecil">{k.nama}, tersambung sejak {lengkapWib(k.dibuat_pada)}</span>
-            <TombolYakin label="Putuskan sambungan" nama={`Putuskan ${k.nama}`} tanya={`Putuskan ${k.nama}?`} ya="Ya, putuskan" value="cabut" /></div>
-        </Form>
+    <li className={`akun-baris ${kelas}`}>
+      <details className="lipat">
+        <summary>{ikon}<span className="akun-nama"><strong>{nama}</strong><span className="redup kecil">{ket}</span></span>{status ?? <span className="ajakan">{aksi}</span>}</summary>
+        <div className="lipat-isi">{children}</div>
       </details>
-    </div>
+      {bawah && <div className="lipat-bawah">{bawah}</div>}
+    </li>
+  );
+}
+
+function Putuskan({ k }: { k: Awaited<ReturnType<typeof klienAktif>>[number] }) {
+  return (
+    <Form aksi={aksiCabut}>
+      <input type="hidden" name="id" value={k.id} />
+      <div className="antara"><span className="redup kecil">{k.nama}, tersambung sejak {lengkapWib(k.dibuat_pada)}</span>
+        <TombolYakin label="Putuskan sambungan" nama={`Putuskan ${k.nama}`} tanya={`Putuskan ${k.nama}?`} ya="Ya, putuskan" value="cabut" /></div>
+    </Form>
   );
 }

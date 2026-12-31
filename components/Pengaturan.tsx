@@ -48,8 +48,8 @@ export function FormAplikasi({ appId }: { appId?: string }) {
 export function ContohCaption({ awal }: { awal: string[] }) {
   const [isi, setIsi] = useState(() => (awal.length ? awal : [""]).map((t, i) => ({ k: i, t })));
   return (
+    <details className="contoh" open={!awal.length}><summary>Contoh caption{awal.length > 0 && ` (${awal.length})`}</summary>
     <div className="tumpuk rapat">
-      <span className="label">Contoh caption</span>
       <p className="redup kecil">Tempel 5–10 caption yang kamu suka. AI akan meniru gayanya.</p>
       {isi.map((c, i) => (
         <div key={c.k}>
@@ -59,5 +59,6 @@ export function ContohCaption({ awal }: { awal: string[] }) {
       ))}
       <div><button type="button" className="tombol" onClick={() => setIsi([...isi, { k: Math.max(...isi.map((x) => x.k)) + 1, t: "" }])}>Tambah contoh</button></div>
     </div>
+    </details>
   );
 }

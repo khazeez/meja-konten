@@ -39,7 +39,7 @@ export function Grafik({ data, nama, satuan }: { data: Batang[]; nama: string; s
           ) : data[puncak].nilai > 0 && (
             <span className="grafik-puncak" aria-hidden="true" style={{ left: `${x(puncak)}%`, bottom: `${(data[puncak].nilai / atas) * 100}%`, transform: `translateX(-${x(puncak)}%)` }}>{angkaRingkas(data[puncak].nilai)}</span>
           )}
-          <span className="sr" aria-live="polite">{s && `${s.label}: ${angkaPenuh(s.nilai)} ${satuan}`}</span>
+          <span className="hanya-pembaca" aria-live="polite">{s && `${s.label}: ${angkaPenuh(s.nilai)} ${satuan}`}</span>
         </div>
         <div className="grafik-x" aria-hidden="true">{[0, tengah, data.length - 1].map((i) => <span key={i}>{data[i].label.split(" – ")[0]}</span>)}</div>
       </div>
