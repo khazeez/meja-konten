@@ -51,12 +51,12 @@ export function ContohCaption({ awal }: { awal: string[] }) {
     <details className="contoh" open={!awal.length}><summary>Contoh caption{awal.length > 0 && ` (${awal.length})`}</summary>
     <div className="tumpuk rapat">
       <p className="redup kecil">Tempel 5–10 caption yang kamu suka. AI akan meniru gayanya.</p>
-      {isi.map((c, i) => (
+      <div className="contoh-isi">{isi.map((c, i) => (
         <div key={c.k}>
           <textarea name="contoh" rows={3} defaultValue={c.t} aria-label={`Contoh caption ${i + 1}`} />
           {isi.length > 1 && <button type="button" className="teks" onClick={() => setIsi(isi.filter((x) => x.k !== c.k))}>Hapus contoh {i + 1}</button>}
         </div>
-      ))}
+      ))}</div>
       <div><button type="button" className="tombol" onClick={() => setIsi([...isi, { k: Math.max(...isi.map((x) => x.k)) + 1, t: "" }])}>Tambah contoh</button></div>
     </div>
     </details>

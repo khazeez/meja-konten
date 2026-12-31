@@ -479,7 +479,9 @@ form > .galat { margin-top: 12px; }
 /* Pengaturan */
 .kolom.atur { max-width: 900px; gap: 18px; }
 .isian-brand { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
-.isian-brand > .tumpuk { align-content: start; }
+.isian-brand > div:not(.penuh) { display: flex; flex-direction: column; }
+.isian-brand > div:not(.penuh) textarea { flex: 1 0 auto; }
+.contoh-isi { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 24px; }
 .isian-brand textarea { min-height: 68px; max-height: 150px; }
 .atur .aksi-utama { margin-top: 18px; }
 .contoh > summary { padding: 0 0 8px; font-size: .95rem; }
@@ -497,6 +499,9 @@ form > .galat { margin-top: 12px; }
 @media (min-width: 640px) { .lipat-isi, .lipat-bawah { padding-left: 68px; } }
 @media (min-width: 900px) {
   .isian-brand { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; }
+  .penuh { grid-column: 1 / -1; }
+  .contoh-isi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .contoh-isi > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .atur .aksi-utama { position: sticky; bottom: 0; z-index: 3; margin: 18px -24px -24px; padding: 12px 24px; background: var(--kertas); border-top: 1px solid var(--garis); border-radius: 0 0 var(--r) var(--r); }
   .isi .contoh > summary { font-size: .875rem; }
   .isi .lipat > summary { font-size: .9rem; }

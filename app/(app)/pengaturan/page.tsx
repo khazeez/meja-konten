@@ -58,16 +58,12 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         <Form aksi={aksiBrand}>
           <input type="hidden" name="brand" value={b.id} />
           <div className="isian-brand">
-            <div className="tumpuk">
-              <div><label htmlFor="nama">Nama brand</label><input id="nama" name="nama" defaultValue={b.nama} required maxLength={80} /></div>
-              <div><label htmlFor="gaya">Gaya bahasa</label><textarea id="gaya" name="gaya_bahasa" rows={2} defaultValue={b.gaya_bahasa} placeholder="Santai, pakai aku dan kamu, kalimat pendek" /></div>
-              <div><label htmlFor="audiens">Audiens</label><textarea id="audiens" name="audiens" rows={2} defaultValue={b.audiens} /></div>
-            </div>
-            <div className="tumpuk">
-              <ContohCaption awal={b.contoh_caption} />
-              <div><label htmlFor="terlarang">Kata terlarang <span className="redup">(pisahkan dengan koma)</span></label><textarea id="terlarang" name="kata_terlarang" rows={2} defaultValue={b.kata_terlarang.join(", ")} /></div>
-              <div><label htmlFor="catatan">Catatan lain</label><textarea id="catatan" name="catatan" rows={2} defaultValue={b.catatan} /></div>
-            </div>
+            <div className="penuh"><label htmlFor="nama">Nama brand</label><input id="nama" name="nama" defaultValue={b.nama} required maxLength={80} /></div>
+            <div><label htmlFor="gaya">Gaya bahasa</label><textarea id="gaya" name="gaya_bahasa" rows={2} defaultValue={b.gaya_bahasa} placeholder="Santai, pakai aku dan kamu, kalimat pendek" /></div>
+            <div><label htmlFor="audiens">Audiens</label><textarea id="audiens" name="audiens" rows={2} defaultValue={b.audiens} placeholder="Mahasiswa dan pekerja muda di Bandung" /></div>
+            <div><label htmlFor="terlarang">Kata terlarang</label><textarea id="terlarang" name="kata_terlarang" rows={2} defaultValue={b.kata_terlarang.join(", ")} placeholder="termurah, dijamin (pisahkan dengan koma)" /></div>
+            <div><label htmlFor="catatan">Catatan lain</label><textarea id="catatan" name="catatan" rows={2} defaultValue={b.catatan} placeholder="Buka setiap hari jam 8 sampai 22" /></div>
+            <div className="penuh"><ContohCaption awal={b.contoh_caption} /></div>
           </div>
           <div className="baris aksi-utama"><button className="tombol utama">Simpan profil</button></div>
         </Form>
