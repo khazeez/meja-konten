@@ -133,7 +133,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
           <Baris ikon={<Lambang g="tautan" />} nama="Aplikasi Meta" ket={app ? `${app.nama}, App ID ${app.app_id}` : "Isi dulu sebelum menyambungkan Facebook"} aksi="Isi"
             status={app ? <span className="status terbit">Tersimpan</span> : null}>
             <p className="redup kecil">{banyak && "Dipakai bersama semua brand. "}Membuat token Facebook tahan lama. Salin dari App settings &gt; Basic di Meta.</p>
-            <FormAplikasi appId={app?.app_id} />
+            <FormAplikasi ganti={!!app} />
             {app && <Form aksi={aksiHapusAplikasi}><TombolYakin label="Hapus App ID" tanya="Hapus App ID dan Secret?" ya="Ya, hapus" value="hapus" /></Form>}
           </Baris>
         </ul>

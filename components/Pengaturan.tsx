@@ -10,6 +10,8 @@ const denganKabar = (aksi: typeof aksiSambung): typeof aksiSambung => async (s, 
   if (r.ok) kabari(r.ok);
   return r;
 };
+/** Peramban mengabaikan "off" dan mengisi password yang tersimpan; "new-password" mencegahnya. */
+const RAHASIA = { type: "password", autoComplete: "new-password", "data-1p-ignore": true, "data-lpignore": "true", "data-bwignore": true } as const;
 const sambung = denganKabar(aksiSambung);
 const aplikasi = denganKabar(aksiAplikasi);
 
@@ -20,7 +22,7 @@ export function FormToken({ brand, p, ganti }: { brand: number; p: Platform; gan
       <input type="hidden" name="brand" value={brand} />
       <input type="hidden" name="platform" value={p} />
       <label htmlFor={`token-${p}`}>{ganti ? "Token baru" : "Token akses"}</label>
-      <input id={`token-${p}`} name="token" type="password" autoComplete="off" required />
+      <input id={`token-${p}`} name="token" {...RAHASIA} placeholder="Tempel token dari Meta" required />
       {h.halaman && (
         <><label htmlFor="halaman">Pilih Halaman</label>
           <select id="halaman" name="halaman">{h.halaman.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select></>
@@ -31,14 +33,14 @@ export function FormToken({ brand, p, ganti }: { brand: number; p: Platform; gan
   );
 }
 
-export function FormAplikasi({ appId }: { appId?: string }) {
+export function FormAplikasi({ ganti }: { ganti: boolean }) {
   const [h, kirim, jalan] = useActionState(aplikasi, {});
   return (
     <form className="tumpuk rapat" onSubmit={(e) => { e.preventDefault(); kirimForm(e, kirim); }}>
-      <label htmlFor="app-id">App ID</label>
-      <input id="app-id" name="app_id" inputMode="numeric" autoComplete="off" defaultValue={appId} required />
-      <label htmlFor="app-secret">{appId ? "App Secret baru" : "App Secret"}</label>
-      <input id="app-secret" name="app_secret" type="password" autoComplete="off" required />
+      <label htmlFor="app-id">{ganti ? "App ID baru" : "App ID"}</label>
+      <input id="app-id" name="app_id" inputMode="numeric" autoComplete="off" placeholder="Contoh: 123456789012345" required />
+      <label htmlFor="app-secret">{ganti ? "App Secret baru" : "App Secret"}</label>
+      <input id="app-secret" name="app_secret" {...RAHASIA} placeholder="Tempel App Secret dari Meta" required />
       <div><button className="tombol utama" disabled={jalan}>{jalan ? "Memeriksa ke Meta" : "Simpan"}</button></div>
       <Pesan h={h} />
     </form>
