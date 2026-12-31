@@ -331,7 +331,9 @@ form > .galat { margin-top: 12px; }
 
 /* Persetujuan */
 .status.ditolak { background: var(--lapis); color: var(--redup); }
-.tunggu { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: color-mix(in srgb, var(--jingga) 7%, var(--kertas)); border: 1px solid color-mix(in srgb, var(--jingga) 30%, transparent); border-radius: var(--r); color: inherit; text-decoration: none; }
+.tunggu { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: var(--kuning-tipis); border: 1px solid color-mix(in srgb, var(--jingga) 45%, transparent); border-radius: var(--r); color: inherit; text-decoration: none; }
+.tunggu .lambang { background: color-mix(in srgb, var(--jingga) 20%, var(--kuning-tipis)); }
+.tunggu .redup { color: var(--kuning); }
 .tunggu:hover { border-color: var(--jingga); }
 .tunggu > span:nth-child(2) { flex: 1; min-width: 0; display: grid; }
 .tunggu .redup { font-size: .9rem; }

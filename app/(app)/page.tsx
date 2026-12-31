@@ -73,7 +73,7 @@ export default async function Beranda() {
       </nav>
 
       {tunggu > 0 && (
-        <Link href="/persetujuan" className="tunggu"><Lambang g="cek" w="jingga" />
+        <Link href="/persetujuan" className="tunggu"><Lambang g="peringatan" w="jingga" />
           <span><strong>{tunggu} draf menunggu persetujuanmu</strong><span className="redup">Periksa, lalu setujui atau minta revisi.</span></span><span aria-hidden="true">→</span>
         </Link>
       )}
