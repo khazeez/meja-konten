@@ -66,10 +66,10 @@ export default async function Beranda() {
       {!detak[0]?.hidup && <p className="peringatan">Penjadwal belum aktif, jadi konten belum bisa terbit otomatis. {process.env.VERCEL ? "Di laptop, jalankan" : "Jalankan"} <code>{process.env.VERCEL ? "npm run jadwal" : "npm run worker"}</code>.</p>}
 
       <nav className="angka" aria-label="Ringkasan">
-        <Link href="/konten?status=draf"><Lambang g="pena" w="jingga" /><span>Draf</span><strong>{perTopik(draf).length}</strong></Link>
-        <Link href="/konten?status=terjadwal"><Lambang g="jam" w="biru" /><span>Terjadwal minggu ini</span><strong>{tampil.filter((x) => x.d.status !== "terbit").length}</strong></Link>
-        <Link href="/konten?status=terbit"><Lambang g="kirim" w="ungu" /><span>Terbit minggu ini</span><strong>{tampil.filter((x) => x.d.status === "terbit").length}</strong></Link>
-        <Link href="/inbox"><Lambang g="pesan" w="merah-muda" /><span>Pesan baru</span><strong>{pesan.length}</strong></Link>
+        <Link href="/konten?status=draf"><Lambang g="pena" /><span>Draf</span><strong>{perTopik(draf).length}</strong></Link>
+        <Link href="/konten?status=terjadwal"><Lambang g="jam" /><span>Terjadwal minggu ini</span><strong>{tampil.filter((x) => x.d.status !== "terbit").length}</strong></Link>
+        <Link href="/konten?status=terbit"><Lambang g="kirim" /><span>Terbit minggu ini</span><strong>{tampil.filter((x) => x.d.status === "terbit").length}</strong></Link>
+        <Link href="/inbox"><Lambang g="pesan" w={pesan.length ? "jingga" : undefined} /><span>Pesan baru</span><strong>{pesan.length}</strong></Link>
       </nav>
 
       {tunggu > 0 && (
@@ -94,9 +94,9 @@ export default async function Beranda() {
       <section>
         <div className="antara"><h2>Statistik 30 hari terakhir</h2><Link href="/statistik" className="kecil">Lihat semua</Link></div>
         <nav className="angka tiga" aria-label="Statistik 30 hari terakhir">
-          <Link href="/statistik"><Lambang g="mata" w="biru" /><span>Dilihat</span><strong>{angkaRingkas(statistik.total.dilihat)}</strong></Link>
-          <Link href="/statistik"><Lambang g="suka" w="merah-muda" /><span>Suka</span><strong>{angkaRingkas(statistik.total.suka)}</strong></Link>
-          <Link href="/statistik"><Lambang g="pesan" w="ungu" /><span>Komentar</span><strong>{angkaRingkas(statistik.total.komentar)}</strong></Link>
+          <Link href="/statistik"><Lambang g="mata" /><span>Dilihat</span><strong>{angkaRingkas(statistik.total.dilihat)}</strong></Link>
+          <Link href="/statistik"><Lambang g="suka" /><span>Suka</span><strong>{angkaRingkas(statistik.total.suka)}</strong></Link>
+          <Link href="/statistik"><Lambang g="pesan" /><span>Komentar</span><strong>{angkaRingkas(statistik.total.komentar)}</strong></Link>
         </nav>
         {!statistik.terukur && <p className="redup kecil">{akun.length ? "Angkanya muncul setelah ada konten yang terbit lewat aplikasi." : "Angkanya muncul setelah akun media sosial terhubung dan ada konten yang terbit lewat aplikasi."}</p>}
       </section>
@@ -104,11 +104,11 @@ export default async function Beranda() {
       <section>
         <div className="antara"><h2>Asisten AI</h2><Link href="/pengaturan?bagian=ai" className="kecil">{klien.length ? "Kelola" : "Sambungkan"}</Link></div>
         <ul className="asisten">
-          {ASISTEN.map(([ai, w]) => {
+          {ASISTEN.map((ai) => {
             const ada = klien.some((k) => k.asisten === ai);
             return (
               <li key={ai}><Link href="/pengaturan?bagian=ai" className={ada ? "ada" : ""}>
-                <Lambang g={ada ? "cek" : "pesan"} w={w} /><span><strong>{NAMA_ASISTEN[ai]}</strong><small>{ada ? "Tersambung" : "Belum tersambung"}</small></span>
+                <Lambang g={ada ? "cek" : "pesan"} w={ada ? "hijau" : undefined} /><span><strong>{NAMA_ASISTEN[ai]}</strong><small>{ada ? "Tersambung" : "Belum tersambung"}</small></span>
               </Link></li>
             );
           })}

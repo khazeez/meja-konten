@@ -19,9 +19,9 @@ const GAMBAR = {
   suka: "M12 19.5S4.5 15 4.5 9.5A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7.5 1.5c0 5.5-7.5 10-7.5 10Z",
   cek: "m6 12.5 4 4 8-9",
 };
-/** Ikon kecil di atas alas berwarna. Hiasan saja, selalu didampingi teks. */
-export const Lambang = ({ g, w }: { g: keyof typeof GAMBAR; w: "biru" | "ungu" | "jingga" | "merah-muda" }) => (
-  <span className={`lambang ${w}`} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={GAMBAR[g]} /></svg></span>
+/** Ikon kecil, selalu didampingi teks. Warnanya seragam; `w` hanya untuk yang perlu diperhatikan (jingga) atau sudah beres (hijau). */
+export const Lambang = ({ g, w }: { g: keyof typeof GAMBAR; w?: "jingga" | "hijau" }) => (
+  <span className={`lambang ${w ?? ""}`} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={GAMBAR[g]} /></svg></span>
 );
 export const Logo = () => (
   <span className="logo">

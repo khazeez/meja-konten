@@ -5,10 +5,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { aksiPilihBrand } from "@/app/aksi";
 import type { BrandRingkas } from "@/lib/brand";
 
-const WARNA = ["biru", "ungu", "jingga", "merah-muda"];
-/** Warna tetap per brand, supaya langsung kelihatan sedang membuka yang mana. */
+/** Huruf pertama nama brand. */
 export const TandaBrand = ({ b }: { b: BrandRingkas }) => (
-  <span className={`tanda-brand ${WARNA[(b.id - 1) % WARNA.length]}`} aria-hidden="true">{[...b.nama][0].toUpperCase()}</span>
+  <span className="tanda-brand" aria-hidden="true">{[...b.nama][0].toUpperCase()}</span>
 );
 
 export function PilihBrand({ aktif, semua }: { aktif: BrandRingkas; semua: BrandRingkas[] }) {

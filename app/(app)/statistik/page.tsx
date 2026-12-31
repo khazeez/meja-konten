@@ -41,10 +41,10 @@ export default async function Statistik({ searchParams }: { searchParams: Promis
 
       {terukur > 0 ? <>
         <div className="angka" role="group" aria-label="Ringkasan">
-          <div><Lambang g="mata" w="biru" /><span>Dilihat</span><strong>{angkaRingkas(total.dilihat)}</strong></div>
-          <div><Lambang g="suka" w="merah-muda" /><span>Suka</span><strong>{angkaRingkas(total.suka)}</strong></div>
-          <div><Lambang g="pesan" w="ungu" /><span>Komentar</span><strong>{angkaRingkas(total.komentar)}</strong></div>
-          <div><Lambang g="kirim" w="jingga" /><span>Dibagikan</span><strong>{angkaRingkas(total.dibagikan)}</strong></div>
+          <div><Lambang g="mata" /><span>Dilihat</span><strong>{angkaRingkas(total.dilihat)}</strong></div>
+          <div><Lambang g="suka" /><span>Suka</span><strong>{angkaRingkas(total.suka)}</strong></div>
+          <div><Lambang g="pesan" /><span>Komentar</span><strong>{angkaRingkas(total.komentar)}</strong></div>
+          <div><Lambang g="kirim" /><span>Dibagikan</span><strong>{angkaRingkas(total.dibagikan)}</strong></div>
         </div>
         {total.dilihat !== null && (
           <section className="lembar">

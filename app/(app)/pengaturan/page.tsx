@@ -23,15 +23,15 @@ const IZIN: Record<Platform, string> = {
 
 const MASUK = "Masuk dengan password aplikasi ini, lalu pilih Izinkan.";
 const PANDUAN = [
-  { id: "claude", w: "jingga", ket: "Web, HP, desktop, dan Claude Code", langkah: [
+  { id: "claude", ket: "Web, HP, desktop, dan Claude Code", langkah: [
     "Di Claude, buka pengaturan konektor.", "Tambahkan konektor buatan sendiri, lalu tempel alamat di atas.", MASUK,
   ], catatan: "" },
-  { id: "chatgpt", w: "ungu", ket: "Ditambahkan lewat web", langkah: [
+  { id: "chatgpt", ket: "Ditambahkan lewat web", langkah: [
     <>Buka <a href="https://chatgpt.com/plugins" target="_blank" rel="noreferrer">chatgpt.com/plugins</a>, klik tanda plus, lalu pilih Add custom MCP server.</>,
     "Beri nama Meja Konten, tempel alamat di atas, dan pilih OAuth.", "Setujui peringatannya, lalu pilih Create as a plugin.", MASUK,
     "Di chat baru, ketik @ lalu pilih Meja Konten.",
   ], catatan: "OpenAI membuka fitur ini untuk paket Business, Enterprise, dan Edu. Di paket lain, menunya bisa tidak muncul atau hanya bisa membaca." },
-  { id: "gemini", w: "biru", ket: "Aplikasi Gemini dan Gemini CLI", langkah: [
+  { id: "gemini", ket: "Aplikasi Gemini dan Gemini CLI", langkah: [
     <>Buka <a href="https://gemini.google.com/customize/connectors" target="_blank" rel="noreferrer">pengaturan konektor Gemini</a> di web, lalu pilih + Custom.</>,
     "Tempel alamat di atas, pilih Next, centang peringatannya, lalu Connect.", MASUK, "Di chat, ketik @ lalu pilih Meja Konten.",
   ], catatan: <>Google membuka fitur ini bertahap, jadi menunya bisa belum ada di akunmu. Alternatifnya Gemini CLI: jalankan <code>gemini mcp add --transport http meja-konten {"<alamat>"}</code>, lalu ketik <code>/mcp auth meja-konten</code>.</> },
@@ -90,7 +90,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
             return (
               <li key={g.id} className="akun-baris">
                 <div className="akun-atas">
-                  <Lambang g="pesan" w={g.w} />
+                  <Lambang g="pesan" />
                   <div><strong>{NAMA_ASISTEN[g.id]}</strong><span className="redup kecil">{g.ket}</span></div>
                   {ada.length > 0 && <span className="status terbit">Tersambung</span>}
                 </div>
@@ -106,7 +106,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
           })}
           {klien.filter((k) => k.asisten === "ai").map((k) => (
             <li key={k.id} className="akun-baris">
-              <div className="akun-atas"><Lambang g="pesan" w="merah-muda" /><div><strong>{k.nama}</strong><span className="redup kecil">Asisten lain</span></div><span className="status terbit">Tersambung</span></div>
+              <div className="akun-atas"><Lambang g="pesan" /><div><strong>{k.nama}</strong><span className="redup kecil">Asisten lain</span></div><span className="status terbit">Tersambung</span></div>
               <Sambungan k={k} />
             </li>
           ))}

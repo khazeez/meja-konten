@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = {
   width: "device-width", initialScale: 1, viewportFit: "cover",
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#fafcfd" }, { media: "(prefers-color-scheme: dark)", color: "#10161b" }],
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#fafcfd" }, { media: "(prefers-color-scheme: dark)", color: "#0a1424" }],
 };
 export default function Akar({ children }: { children: React.ReactNode }) {
   return <html lang="id"><body>{children}</body></html>;

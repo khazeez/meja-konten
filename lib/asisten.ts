@@ -2,8 +2,8 @@
 export type Asisten = "claude" | "chatgpt" | "gemini" | "ai";
 export const NAMA_ASISTEN: Record<Asisten, string> = { claude: "Claude", chatgpt: "ChatGPT", gemini: "Gemini", ai: "AI" };
 
-/** Yang selalu ditampilkan, beserta warnanya. */
-export const ASISTEN = [["claude", "jingga"], ["chatgpt", "ungu"], ["gemini", "biru"]] as const;
+/** Yang selalu ditampilkan. */
+export const ASISTEN = ["claude", "chatgpt", "gemini"] as const;
 
 const CALLBACK: [Asisten, RegExp][] = [
   ["claude", /^https:\/\/claude\.(ai|com)\/api\/mcp\/auth_callback$/],
