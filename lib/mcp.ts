@@ -48,7 +48,7 @@ const namaBrand = async (id: number) => (await pilih(id)).nama;
 async function catatanKirim(brandId: number, platform: Platform) {
   const catatan: string[] = [];
   const [d] = await q<{ hidup: boolean }>("select waktu > now() - interval '3 minutes' hidup from detak");
-  if (!d?.hidup) catatan.push("Penjadwal aplikasi sedang tidak menyala, jadi konten belum akan terbit.");
+  if (!d?.hidup) catatan.push("Penjadwal aplikasi sedang tidak aktif, jadi konten belum akan terbit.");
   if (!(await semuaAkun(brandId)).some((x) => x.platform === platform)) catatan.push("Akun belum tersambung. Saat waktunya tiba, pengguna hanya diingatkan untuk posting sendiri.");
   return catatan.length ? { catatan } : {};
 }
@@ -84,7 +84,7 @@ const zBrandAksi = z.number().int().optional().describe("Brand pemilik konten in
 export function buatServerMcp({ asisten, bolehJadwal }: Akses) {
   const pelaku = NAMA_ASISTEN[asisten];
   const izinJadwal = () => {
-    if (!bolehJadwal) throw new Galat(`${pelaku} belum diizinkan menjadwalkan atau menerbitkan. Pengguna bisa menyalakannya di ${env.publicUrl}/pengaturan?bagian=ai.`);
+    if (!bolehJadwal) throw new Galat(`${pelaku} belum diizinkan menjadwalkan atau menerbitkan. Pengguna bisa mengizinkannya di ${env.publicUrl}/pengaturan?bagian=ai.`);
   };
   const s = new McpServer({ name: "platform-konten", version: "0.1.0" }, { instructions: PETUNJUK });
 

@@ -62,7 +62,7 @@ async function majukan(d: Draf) {
   }
   const belumMulai = !d.kirim_mulai && !d.container_id && d.percobaan === 0;
   if (belumMulai && d.jadwal && Date.now() - d.jadwal.getTime() > TERLEWAT) {
-    throw new Berhenti("Jadwal terlewat lebih dari 6 jam karena penjadwal sempat mati. Tentukan jadwal baru.");
+    throw new Berhenti("Jadwal terlewat lebih dari 6 jam karena penjadwal sempat berhenti. Tentukan jadwal baru.");
   }
   const isi: Kiriman = {
     teks: d.teks,

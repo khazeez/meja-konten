@@ -37,7 +37,7 @@ export default async function Izin({ searchParams }: { searchParams: Promise<Car
       <ul className="poin">
         <li>Bisa membaca profil, konten, dan DM semua brand</li>
         <li>Bisa membuat draf, mengusulkan jadwal, dan menyiapkan balasan</li>
-        <li>Bisa menjadwalkan dan menerbitkan konten yang sudah kamu setujui, hanya setelah kamu nyalakan di Pengaturan</li>
+        <li>Belum bisa mengatur jadwal atau posting, kecuali nanti kamu izinkan di Pengaturan</li>
         <li>Tidak bisa menyetujui konten atau mengirim pesan</li>
       </ul>
       <form action={putuskan} className="baris">

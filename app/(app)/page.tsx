@@ -61,7 +61,7 @@ export default async function Beranda() {
         <Link className="tombol utama" href="/konten/baru">Tulis konten</Link>
       </header>
 
-      {!detak[0]?.hidup && <p className="peringatan">Penjadwal belum menyala, jadi konten belum bisa terbit otomatis. {process.env.VERCEL ? "Di laptop, jalankan" : "Jalankan"} <code>{process.env.VERCEL ? "npm run jadwal" : "npm run worker"}</code>.</p>}
+      {!detak[0]?.hidup && <p className="peringatan">Penjadwal belum aktif, jadi konten belum bisa terbit otomatis. {process.env.VERCEL ? "Di laptop, jalankan" : "Jalankan"} <code>{process.env.VERCEL ? "npm run jadwal" : "npm run worker"}</code>.</p>}
 
       <nav className="angka" aria-label="Ringkasan">
         <Link href="/konten?status=draf"><Lambang g="pena" w="jingga" /><span>Draf</span><strong>{perTopik(draf).length}</strong></Link>

@@ -69,7 +69,7 @@ Bila ada beberapa brand, sebutkan namanya ke AI, misalnya "Buatkan konten untuk 
 
 ChatGPT membatasi konektor buatan sendiri menurut paket, dan Gemini membukanya bertahap menurut akun dan wilayah.
 
-Asisten bisa membuat draf, mengusulkan jadwal, dan menyiapkan balasan. Bila kamu menyalakan **Jadwalkan dan terbitkan** untuk sebuah sambungan, asisten itu juga bisa menjadwalkan, membatalkan jadwal, dan menerbitkan konten yang sudah kamu setujui. Izin ini mati untuk sambungan baru. Tidak ada alat untuk menyetujui konten atau mengirim balasan.
+Asisten bisa membuat draf, mengusulkan jadwal, dan menyiapkan balasan. Bila kamu memilih **Izinkan** pada **Atur jadwal dan posting** di sebuah sambungan, asisten itu juga bisa menjadwalkan, membatalkan jadwal, dan menerbitkan konten yang sudah kamu setujui. Sambungan baru belum punya izin ini. Tidak ada alat untuk menyetujui konten atau mengirim balasan.
 
 ## Persetujuan
 
@@ -111,4 +111,4 @@ Tes memakai server Meta tiruan dan PostgreSQL lokal, jangan proyek Supabase. Dat
 | `lib/mcp.ts` | Alat yang tersedia untuk asisten AI |
 | `lib/gudang.ts` | Penyimpanan media: Supabase Storage atau disk |
 | `lib/putaran.ts` | Penjadwal untuk Vercel, dipanggil cron |
-| `worker/` | Penjadwal yang selalu menyala, untuk server sendiri |
+| `worker/` | Penjadwal yang berjalan terus, untuk server sendiri |
