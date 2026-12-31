@@ -137,6 +137,13 @@ form > .galat { margin-top: 12px; }
 .topik { display: flex; align-items: center; gap: 14px; min-height: 76px; color: inherit; text-decoration: none; transition: background .15s; }
 .topik:hover { background: var(--lapis); }
 .tugas { display: grid; gap: 10px; padding: 18px; }
+.baris-topik { display: flex; flex-wrap: wrap; align-items: center; }
+.baris-topik .topik { flex: 1; min-width: 0; padding-right: 8px; }
+.hapus { padding-right: 10px; }
+.hapus:has(.yakin), .hapus:has(.galat) { flex-basis: 100%; padding: 0 18px 14px; }
+.sampah { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--redup); background: none; border: 0; border-radius: var(--r-kecil); cursor: pointer; }
+.sampah:hover { background: var(--merah-tipis); color: var(--merah); }
+.sampah svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .topik-media { flex: none; width: 48px; height: 48px; border-radius: 9px; overflow: hidden; background: var(--aksen-tipis); }
 .topik-media:empty { display: none; }
 .topik-media > * { width: 100%; height: 100%; object-fit: cover; }

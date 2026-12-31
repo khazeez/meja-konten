@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { aksiDraf } from "@/app/aksi";
 import { Editor, Pratinjau, type SaranWaktu } from "@/components/Editor";
 import { Form, TombolYakin } from "@/components/Form";
+import { HapusKonten } from "@/components/Kartu";
 import { PapanDraf } from "@/components/PapanDraf";
 import { Segarkan } from "@/components/Segarkan";
 import { semuaAkun } from "@/lib/akun";
@@ -27,10 +28,12 @@ export default async function Detail({ params, searchParams }: { params: Promise
   return (
     <>
       <Segarkan aktif={berjalan} />
-      <header>
+      <header className="kepala">
         <Link href="/konten" className="kembali">← Konten</Link>
-        <h1>{konten.topik}</h1>
+        <div><h1>{konten.topik}</h1>
         <p className="redup">{konten.sumber === "claude" ? "Dibuat Claude" : "Ditulis manual"}, {lengkapWib(konten.dibuat_pada)}</p>
+        </div>
+        <HapusKonten id={id} topik={konten.topik} terbit={draf.some((d) => d.status === "terbit")} />
       </header>
       {(konten.tujuan || konten.catatan) && (
         <details className="brief"><summary>Tujuan dan catatan</summary>
@@ -114,7 +117,7 @@ function Tindakan({ d }: { d: Draf }) {
       <div className="baris">
         {d.status === "disetujui" && <button className="tombol" name="aksi" value="tandai-terbit">Tandai sudah terbit</button>}
         {["disetujui", "terjadwal"].includes(d.status) && <button className="tombol" name="aksi" value="ke-draf">Batalkan jadwal</button>}
-        <TombolYakin label={`Hapus versi ${NAMA[d.platform]}`} tanya={d.status === "terbit" ? "Hapus catatan ini? Postingan aslinya tetap ada." : "Hapus versi ini?"} ya="Ya, hapus" value="hapus" />
+        <TombolYakin label={`Hapus versi ${NAMA[d.platform]} saja`} tanya={d.status === "terbit" ? "Hapus catatan ini? Postingan aslinya tetap ada." : "Hapus versi ini?"} ya="Ya, hapus" value="hapus" />
       </div>
     </Form>
   );

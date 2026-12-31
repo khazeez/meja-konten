@@ -191,6 +191,15 @@ export const hapusDraf = (id: string) => tx(async (q) => {
   await q("delete from konten k where id = $1 and not exists (select 1 from draf where konten_id = k.id)", [d.konten_id]);
 });
 
+/** Menghapus satu topik beserta semua versinya. Postingan yang sudah terbit di media sosial tidak ikut terhapus. */
+export const hapusKonten = (id: string) => tx(async (q) => {
+  if (!uuidSah(id)) throw new Galat("Konten tidak ditemukan.");
+  const draf = await q<{ status: Status }>("select status from draf where konten_id = $1 for update", [id]);
+  if (draf.some((d) => d.status === "memproses")) throw new Galat("Konten sedang dikirim, jadi belum bisa dihapus. Coba lagi sebentar.");
+  await q("delete from draf where konten_id = $1", [id]);
+  await q("delete from konten where id = $1", [id]);
+});
+
 export async function cekKataTerlarang(teks: string[]) {
   const { kata_terlarang } = await ambilBrand();
   const kena = [...new Set(teks.flatMap((t) => kataTerlarangDalam(t, kata_terlarang)))];

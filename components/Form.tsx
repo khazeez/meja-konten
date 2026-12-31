@@ -38,11 +38,11 @@ export function kirimForm(e: React.FormEvent<HTMLFormElement>, kirim: (f: FormDa
 }
 
 /** Tombol yang meminta konfirmasi di tempat sebelum mengirim form. */
-export function TombolYakin({ label, tanya, ya, value, className = "tombol", mati }: {
-  label: string; tanya: string; ya: string; value: string; className?: string; mati?: boolean;
+export function TombolYakin({ label, tanya, ya, value, className = "tombol", mati, nama }: {
+  label: ReactNode; tanya: string; ya: string; value: string; className?: string; mati?: boolean; nama?: string;
 }) {
   const [buka, setBuka] = useState(false);
-  if (!buka) return <button type="button" className={className} disabled={mati} onClick={() => setBuka(true)}>{label}</button>;
+  if (!buka) return <button type="button" className={className} disabled={mati} aria-label={nama} title={nama} onClick={() => setBuka(true)}>{label}</button>;
   return (
     <span className="yakin" role="group" aria-label={tanya}>
       <span>{tanya}</span>

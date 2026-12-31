@@ -68,6 +68,16 @@ test("App ID dan Secret disimpan dari Pengaturan, lalu dipakai menukar token Fac
   await q("delete from aplikasi_meta");
 });
 
+test("hapus konten menghapus semua versi, kecuali saat sedang dikirim", async () => {
+  const id = await K.buatKonten({ topik: "Hapus aku", sumber: "manual" }, [{ platform: "threads", teks: "a" }, { platform: "facebook", teks: "b" }]);
+  await q("update draf set status = 'memproses' where konten_id = $1 and platform = 'threads'", [id]);
+  await assert.rejects(K.hapusKonten(id), /sedang dikirim/);
+  assert.equal((await K.ambilKonten(id))?.draf.length, 2);
+  await q("update draf set status = 'terjadwal', jadwal = now() + interval '1 day' where konten_id = $1", [id]);
+  await K.hapusKonten(id);
+  assert.equal(await K.ambilKonten(id), null);
+});
+
 test("draf yang belum disetujui tidak pernah terbit", async () => {
   await K.buatKonten({ topik: "x", sumber: "claude" }, [{ platform: "threads", teks: "x", usulan_jadwal: new Date(0) }]);
   await putar(3);

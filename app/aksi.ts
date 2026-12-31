@@ -104,6 +104,15 @@ export async function aksiDraf(_: Hasil, f: FormData): Promise<Hasil> {
   return h;
 }
 
+export async function aksiHapusKonten(_: Hasil, f: FormData): Promise<Hasil> {
+  const h = await jalankan(async () => {
+    await K.hapusKonten(teks(f, "id"));
+    return { ok: "Konten dihapus." };
+  });
+  if (h.ok && f.get("pulang")) redirect("/konten");
+  return h;
+}
+
 export const aksiHapusMedia = async (_: Hasil, f: FormData) => jalankan(async () => {
   if (!K.uuidSah(f.get("id"))) throw new Galat("Media tidak ditemukan.");
   await hapusMedia(teks(f, "id"));
