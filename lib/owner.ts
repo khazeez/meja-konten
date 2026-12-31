@@ -1,8 +1,11 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { q, tx } from "./db";
+import { env } from "./env";
 import { Galat } from "./galat";
+import { cocokPassword, hashPassword, samaAman } from "./rahasia";
 
 export type Owner = { id: number; nama: string; username: string };
+const MAKS_PASSWORD = 200;
 const rapikan = (u: string) => u.trim().toLowerCase();
 
 const konteks = new AsyncLocalStorage<string>();
@@ -16,6 +19,19 @@ export const adaOwner = async () => (await q("select 1 from owner limit 1")).len
 export async function cariOwner(username: string): Promise<Owner | null | undefined> {
   const [o] = await q<Owner>("select id, nama, username from owner where username = $1", [rapikan(username)]);
   return o ?? ((await adaOwner()) ? undefined : null);
+}
+
+/** Password milik orang itu bila sudah dibuat. Selama belum, ADMIN_PASSWORD yang berlaku. */
+export async function passwordCocok(id: number | null, password: string) {
+  if (password.length > MAKS_PASSWORD) return false;
+  const [o] = id === null ? [] : await q<{ password_hash: string | null }>("select password_hash from owner where id = $1", [id]);
+  return o?.password_hash ? cocokPassword(password, o.password_hash) : samaAman(password, env.adminPassword);
+}
+
+export async function gantiPassword(id: number, baru: string) {
+  if (baru.length < 8) throw new Galat("Password baru minimal 8 karakter.");
+  if (baru.length > MAKS_PASSWORD) throw new Galat(`Password maksimal ${MAKS_PASSWORD} karakter.`);
+  await q("update owner set password_hash = $2 where id = $1", [id, await hashPassword(baru)]);
 }
 
 /** Mengubah profil orang yang login. Tanpa `id`, membuat owner pertama. */

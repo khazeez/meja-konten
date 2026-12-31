@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sambungkan, simpanAplikasi, type PilihanHalaman } from "@/lib/akun";
 import { pilihBrand } from "@/lib/aktif";
-import { kaitkanSesi, keluar, masuk, ownerKini, wajibMasuk } from "@/lib/auth";
+import { kaitkanSesi, keluar, masuk, ownerKini, ubahPassword, wajibMasuk } from "@/lib/auth";
 import { ambilBrand, buatBrand, hapusBrand, simpanBrand } from "@/lib/brand";
 import { jelaskanGalatDb, q } from "@/lib/db";
 import { Galat } from "@/lib/galat";
@@ -162,6 +162,11 @@ export const aksiOwner = async (_: Hasil, f: FormData) => jalankan(async () => {
   const id = await simpanOwner(kini?.id ?? null, { nama: teks(f, "nama"), username: teks(f, "username") });
   if (!kini) await kaitkanSesi(id);
   return { ok: "Profil tersimpan." };
+});
+
+export const aksiPassword = async (_: Hasil, f: FormData) => jalankan(async () => {
+  await ubahPassword(teks(f, "password_lama"), teks(f, "password_baru"));
+  return { ok: "Password diganti." };
 });
 
 export const aksiBrand = async (_: Hasil, f: FormData) => jalankan(async () => {

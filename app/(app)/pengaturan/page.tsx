@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { aksiBrand, aksiCabut, aksiHapusAplikasi, aksiHapusBrand, aksiKeluar, aksiOwner, aksiPutus } from "@/app/aksi";
+import { aksiBrand, aksiCabut, aksiHapusAplikasi, aksiHapusBrand, aksiKeluar, aksiOwner, aksiPassword, aksiPutus } from "@/app/aksi";
 import { Form, Salin, TombolYakin } from "@/components/Form";
 import { IkonPlatform, Lambang } from "@/components/Ikon";
 import { SakelarIzin } from "@/components/Sakelar";
 import { ContohCaption, FormAplikasi, FormToken } from "@/components/Pengaturan";
+import { Password } from "@/components/Password";
 import { brandAktif } from "@/lib/aktif";
 import { ambilBrand, isiBrand } from "@/lib/brand";
 import { aplikasiMeta, semuaAkun } from "@/lib/akun";
@@ -81,7 +82,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         </Form>}
       </section></>}
 
-      {bagian === "profil" && <section className="lembar">
+      {bagian === "profil" && <><section className="lembar">
         <div><h2>Profil kamu</h2><p className="redup kecil">Nama dipakai untuk menyapa di Beranda. Username dipakai saat masuk, bersama passwordmu.</p></div>
         {!saya && ada ? <p className="peringatan">Keluar dulu, lalu masuk lagi dengan username kamu.</p> : <Form aksi={aksiOwner} key={saya?.id}>
           <div className="isian-brand">
@@ -90,7 +91,18 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
           </div>
           <div className="baris aksi-utama"><button className="tombol utama">Simpan</button></div>
         </Form>}
-      </section>}
+      </section>
+      {saya && <section className="lembar">
+        <div><h2>Ganti password</h2><p className="redup kecil">Hanya untuk {saya.nama}. Perangkat lain yang memakai akunmu harus masuk lagi.</p></div>
+        <Form aksi={aksiPassword} kosongkan>
+          <input type="text" name="username" autoComplete="username" defaultValue={saya.username} hidden />
+          <div className="isian-brand">
+            <div><label htmlFor="password_lama">Password sekarang</label><Password id="password_lama" /></div>
+            <div><label htmlFor="password_baru">Password baru</label><Password id="password_baru" baru /><p className="redup kecil">Minimal 8 karakter.</p></div>
+          </div>
+          <div className="baris"><button className="tombol utama">Ganti password</button></div>
+        </Form>
+      </section>}</>}
 
       {bagian === "ai" && <>
         <section className="lembar">

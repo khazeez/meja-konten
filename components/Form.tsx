@@ -1,5 +1,5 @@
 "use client";
-import { startTransition, useActionState, useState, type ReactNode } from "react";
+import { startTransition, useActionState, useRef, useState, type ReactNode } from "react";
 import type { Hasil } from "@/app/aksi";
 import { kabari } from "./Toast";
 
@@ -11,14 +11,17 @@ export function Pesan({ h }: { h: Hasil }) {
 }
 
 /** Form dengan pesan hasil dan tombol yang terkunci selama proses. Isian tidak hilang saat gagal. */
-export function Form({ aksi, children, className }: { aksi: Aksi; children: ReactNode; className?: string }) {
+export function Form({ aksi, children, className, kosongkan }: { aksi: Aksi; children: ReactNode; className?: string; /** Isian dihapus setelah berhasil. */ kosongkan?: boolean }) {
+  const form = useRef<HTMLFormElement>(null);
   const [h, kirim, jalan] = useActionState(async (s: Hasil, f: FormData) => {
     const r = await aksi(s, f);
     if (r.ok) kabari(r.ok);
+    if (r.ok && kosongkan) form.current?.reset();
     return r;
   }, {});
   return (
     <form
+      ref={form}
       className={className}
       onSubmit={(e) => {
         e.preventDefault();

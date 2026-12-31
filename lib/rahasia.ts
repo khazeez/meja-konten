@@ -1,10 +1,24 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { env } from "./env";
 
 export const acak = (byte = 32) => randomBytes(byte).toString("base64url");
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export const samaAman = (a: string, b: string) =>
   timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
+
+const turunkan = (password: string, garam: Buffer) => new Promise<Buffer>((ok, gagal) =>
+  scrypt(password.normalize("NFKC"), garam, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (e, k) => (e ? gagal(e) : ok(k))));
+/** Hash password satu arah: tidak bisa dibaca kembali, hanya bisa dicocokkan. */
+export async function hashPassword(password: string) {
+  const garam = randomBytes(16);
+  return `scrypt:${garam.toString("base64url")}:${(await turunkan(password, garam)).toString("base64url")}`;
+}
+export async function cocokPassword(password: string, tersimpan: string) {
+  const [jenis, garam, kunci] = tersimpan.split(":");
+  if (jenis !== "scrypt" || !garam || !kunci) return false;
+  const k = Buffer.from(kunci, "base64url");
+  return k.length === 32 && timingSafeEqual(await turunkan(password, Buffer.from(garam, "base64url")), k);
+}
 
 export function enkripsi(teks: string): string {
   const iv = randomBytes(12);

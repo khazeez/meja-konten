@@ -39,7 +39,7 @@ export default async function Masuk({ searchParams }: { searchParams: Promise<{ 
               <button className="tombol utama">Masuk</button>
             </div>
           </Form>
-          <p className="redup kecil">Lupa password? Lihat ADMIN_PASSWORD di pengaturan server.</p>
+          <p className="redup kecil">Password bisa diganti di Pengaturan, bagian Profil.</p>
         </div>
       </section>
     </main>

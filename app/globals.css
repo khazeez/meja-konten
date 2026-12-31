@@ -489,7 +489,7 @@ form > .galat { margin-top: 12px; }
 .isian-brand > div:not(.penuh) textarea { flex: 1 0 auto; }
 .contoh-isi { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 24px; }
 .isian-brand textarea { min-height: 68px; max-height: 150px; }
-.atur .aksi-utama { margin-top: 18px; }
+.atur .aksi-utama, .isian-brand + .baris { margin-top: 18px; }
 .contoh > summary { padding: 0 0 8px; font-size: .95rem; }
 .lipat > summary { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 18px; color: inherit; font-weight: inherit; font-size: 1rem; }
 .lipat > summary:hover { background: var(--lapis); }

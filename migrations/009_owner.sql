@@ -1,4 +1,4 @@
--- Orang yang boleh masuk. Password tetap satu di environment variable, dipakai bersama.
+-- Orang yang boleh masuk.
 create table owner (
   id int generated always as identity primary key,
   nama text not null,

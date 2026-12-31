@@ -25,6 +25,16 @@ test("username kembar, tidak sah, atau nama kosong ditolak", async () => {
   await assert.rejects(O.simpanOwner(id, { nama: " ", username: "sari" }), /Isi nama/);
   assert.equal((await O.cariOwner("sari.k"))?.id, id);
 });
+test("password sendiri menggantikan password awal, hanya untuk orang itu", async () => {
+  const sari = (await O.cariOwner("sari.k"))!.id, budi = (await O.cariOwner("budi"))!.id;
+  assert.equal(await O.passwordCocok(sari, "x"), true);
+  await assert.rejects(O.gantiPassword(sari, "pendek"), /minimal 8/);
+  await O.gantiPassword(sari, "kopi pandan sore");
+  assert.deepEqual([await O.passwordCocok(sari, "kopi pandan sore"), await O.passwordCocok(sari, "x"), await O.passwordCocok(sari, "")], [true, false, false]);
+  assert.deepEqual([await O.passwordCocok(budi, "x"), await O.passwordCocok(budi, "kopi pandan sore")], [true, false]);
+  const [{ password_hash }] = await s.q<{ password_hash: string }>("select password_hash from owner where id = $1", [sari]);
+  assert.match(password_hash, /^scrypt:/); assert.ok(!password_hash.includes("kopi"));
+});
 test("riwayat mencatat nama orang yang login", async () => {
   const K = await import("@/lib/konten");
   const buat = () => K.buatKonten({ brand_id: 1, topik: "Uji", tujuan: "", catatan: "", sumber: "manual" }, [{ platform: "threads", teks: "Halo" }]);
