@@ -15,11 +15,14 @@
     "start": "next start",
     "worker": "tsx --env-file-if-exists=.env worker/index.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "jadwal": "tsx --env-file-if-exists=.env scripts/jadwal.ts"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "@supabase/supabase-js": "^2.121.0",
+    "@vercel/functions": "^4.0.10",
     "next": "^16.5.3",
     "pg": "^8.23.1",
     "react": "^19.3.1",

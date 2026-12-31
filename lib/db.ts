@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { attachDatabasePool } from "@vercel/functions";
 import pg from "pg";
 import { env } from "./env";
 import { Galat } from "./galat";
@@ -62,9 +63,11 @@ export const pool: pg.Pool = new Proxy({} as pg.Pool, {
         max: Number(process.env.DB_POOL_MAX) || 8,
         connectionTimeoutMillis: 10_000,
         // Membuka koneksi ke server yang jauh butuh sekitar satu detik, jadi koneksi menganggur dipertahankan.
-        idleTimeoutMillis: 300_000,
+        // Di Vercel sebaliknya: server bisa dibekukan, jadi koneksi ditutup sebelum itu.
+        idleTimeoutMillis: process.env.VERCEL ? 5_000 : 300_000,
         keepAlive: true,
       });
+      if (process.env.VERCEL) attachDatabasePool(g._pool);
       g._pool.on("error", (e) => console.error("Koneksi database terputus:", e.message));
     }
     const v = Reflect.get(g._pool, k);

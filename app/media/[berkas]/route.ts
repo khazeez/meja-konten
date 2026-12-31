@@ -1,10 +1,15 @@
 import { createReadStream } from "node:fs";
 import { Readable } from "node:stream";
-import { infoBerkas } from "@/lib/media";
+import { diSupabase, urlPublik } from "@/lib/gudang";
+import { infoBerkas, namaBerkasSah } from "@/lib/media";
 
 /** Sengaja publik: Meta mengambil media dari sini. Nama berkas acak sehingga tidak bisa ditebak. */
 export async function GET(req: Request, { params }: { params: Promise<{ berkas: string }> }) {
-  const f = await infoBerkas((await params).berkas);
+  const { berkas } = await params;
+  if (diSupabase() && namaBerkasSah(berkas)) {
+    return new Response(null, { status: 307, headers: { Location: urlPublik(berkas), "Cache-Control": "private, max-age=86400" } });
+  }
+  const f = await infoBerkas(berkas);
   if (!f) return new Response("Tidak ditemukan", { status: 404 });
   const headers: Record<string, string> = {
     "Content-Type": f.tipe, "Accept-Ranges": "bytes", "Cache-Control": "public, max-age=31536000, immutable", "X-Robots-Tag": "noindex",

@@ -2,6 +2,8 @@
 const config = {
   poweredByHeader: false,
   serverExternalPackages: ["pg", "sharp"],
+  // Sertifikat dibaca saat berjalan, jadi harus ikut terbawa ke server Vercel.
+  outputFileTracingIncludes: { "/*": ["./supabase-ca.crt"] },
   async headers() {
     return [
       {

@@ -1,6 +1,7 @@
 import { rawatToken } from "@/lib/akun";
-import { jelaskanGalatDb, pool, q } from "@/lib/db";
+import { jelaskanGalatDb, pool } from "@/lib/db";
 import { sinkronInbox } from "@/lib/inbox";
+import { catatDetak } from "@/lib/putaran";
 import { prosesTerbit } from "@/lib/terbit";
 
 process.env.DB_POOL_MAX ??= "4";
@@ -23,7 +24,7 @@ async function putar(nama: string, tugas: () => Promise<unknown>) {
 console.log("Penjadwal berjalan.");
 await Promise.all([
   putar("terbit", async () => {
-    await q("insert into detak values (1, now()) on conflict (id) do update set waktu = now()");
+    await catatDetak();
     await prosesTerbit();
   }),
   putar("token", rawatToken),

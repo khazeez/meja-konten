@@ -24,7 +24,26 @@ npm run worker
 
 Semua tabel ditutup dari Data API Supabase. Aplikasi hanya memakai koneksi langsung dari server.
 
-## Memasang di server
+## Memasang di Vercel
+
+Paket gratis Vercel (Hobby) hanya untuk pemakaian pribadi nonkomersial.
+
+1. Di Supabase, buka **Project Settings > API Keys** dan salin satu **Secret key**.
+2. Di Vercel, pilih **Add New > Project**, lalu impor repo GitHub ini.
+3. Di **Environment Variables**, isi `DATABASE_URL`, `ADMIN_PASSWORD`, dan `ENCRYPTION_KEY` dengan nilai yang sama seperti di `.env`, lalu `SUPABASE_SECRET_KEY` dari langkah 1. Pilih **Deploy**.
+4. Setelah alamatnya jadi, pasang penjadwal dari komputer sendiri:
+
+```
+npm run jadwal -- https://nama-proyek.vercel.app
+```
+
+Cron Supabase lalu memanggil aplikasi tiap menit untuk menerbitkan konten, memperpanjang token, dan mengambil DM. Ulangi langkah 4 jika alamat atau `ENCRYPTION_KEY` berubah. Jangan jalankan `npm run worker` bersamaan.
+
+Foto dan video disimpan di bucket publik `meja-konten` dengan nama acak, maksimal 50 MB per berkas. Bucket dibuat oleh `npm run migrate`.
+
+Jika memakai domain sendiri, isi juga `PUBLIC_URL`.
+
+## Memasang di server sendiri
 
 Claude dan Meta harus bisa menjangkau aplikasi lewat HTTPS, jadi perlu server dan domain.
 
@@ -33,7 +52,7 @@ Claude dan Meta harus bisa menjangkau aplikasi lewat HTTPS, jadi perlu server da
 3. Di `.env`, isi `PUBLIC_URL=https://konten.domainmu.com` dan `DOMAIN=konten.domainmu.com`. `DATABASE_URL` dan `supabase-ca.crt` sama seperti di komputer sendiri.
 4. Jalankan `docker compose up -d --build`. Sertifikat HTTPS dibuat otomatis oleh Caddy.
 
-Foto dan video tersimpan di server, bukan di Supabase. Cadangkan `.env`, database, dan volume `media`. Jika `ENCRYPTION_KEY` hilang, semua akun harus disambungkan ulang.
+Foto dan video tersimpan di server, kecuali `SUPABASE_SECRET_KEY` diisi. Cadangkan `.env`, database, dan volume `media`. Jika `ENCRYPTION_KEY` hilang, semua akun harus disambungkan ulang.
 
 ## Menyambungkan Claude
 
@@ -73,4 +92,6 @@ Tes memakai server Meta tiruan dan PostgreSQL lokal, jangan proyek Supabase. Dat
 | `lib/terbit.ts` | Penerbitan dan pencegahan posting ganda |
 | `lib/meta/` | Koneksi per platform |
 | `lib/mcp.ts` | Alat yang tersedia untuk Claude |
-| `worker/` | Penjadwal: terbit, token, dan inbox |
+| `lib/gudang.ts` | Penyimpanan media: Supabase Storage atau disk |
+| `lib/putaran.ts` | Penjadwal untuk Vercel, dipanggil cron |
+| `worker/` | Penjadwal yang selalu menyala, untuk server sendiri |

@@ -6,9 +6,24 @@ function wajib(nama: string): string {
 
 // Getter, supaya build tidak membutuhkan rahasia.
 export const env = {
-  get databaseUrl() { return wajib("DATABASE_URL"); },
+  get databaseUrl() {
+    const u = wajib("DATABASE_URL").trim();
+    // Server Vercel datang dan pergi, jadi memakai transaction pooler (6543) yang menampung lebih banyak koneksi.
+    return process.env.VERCEL ? u.replace(/(\.pooler\.supabase\.com):5432\//, "$1:6543/") : u;
+  },
   get databaseCaFile() { return process.env.DATABASE_CA_FILE || ""; },
-  get publicUrl() { return wajib("PUBLIC_URL").replace(/\/+$/, ""); },
+  get publicUrl() {
+    const u = process.env.PUBLIC_URL?.trim() ?? "";
+    // Supaya .env dari laptop bisa ditempel ke Vercel tanpa diubah.
+    const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    if (domain && (!u || u.startsWith("http://localhost"))) return `https://${domain}`;
+    return (u || wajib("PUBLIC_URL")).replace(/\/+$/, "");
+  },
+  get supabaseUrl() {
+    const ref = process.env.DATABASE_URL?.match(/\/\/postgres\.([a-z0-9]+):/)?.[1];
+    return (process.env.SUPABASE_URL?.trim() || (ref ? `https://${ref}.supabase.co` : wajib("SUPABASE_URL"))).replace(/\/+$/, "");
+  },
+  get supabaseSecret() { return process.env.SUPABASE_SECRET_KEY?.trim() ?? ""; },
   get adminPassword() { return wajib("ADMIN_PASSWORD"); },
   get encryptionKey() {
     const k = Buffer.from(wajib("ENCRYPTION_KEY"), "base64");

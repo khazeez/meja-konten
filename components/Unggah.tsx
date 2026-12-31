@@ -3,23 +3,47 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { MediaRingkas } from "@/lib/platform";
 
-function kirim(berkas: File, maju: (p: number) => void) {
-  // XHR dipakai karena fetch belum melaporkan kemajuan unggahan.
-  return new Promise<MediaRingkas>((ok, gagal) => {
+type Jawaban = MediaRingkas & { galat?: string; url?: string };
+const GAGAL = "Unggahan gagal. Coba lagi.";
+const TIPE: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", mp4: "video/mp4", mov: "video/quicktime" };
+
+async function minta(url: string, isi: unknown): Promise<Jawaban> {
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(isi) });
+  const j = (await r.json().catch(() => null)) as Jawaban | null;
+  if (!r.ok || !j) throw new Error(j?.galat ?? GAGAL);
+  return j;
+}
+
+/** XHR dipakai karena fetch belum melaporkan kemajuan unggahan. */
+function kirimBerkas(metode: string, url: string, berkas: File, kepala: Record<string, string>, maju: (p: number) => void) {
+  return new Promise<Jawaban | null>((ok, gagal) => {
     const x = new XMLHttpRequest();
-    x.open("POST", "/api/media");
-    x.setRequestHeader("x-nama-berkas", encodeURIComponent(berkas.name));
-    x.setRequestHeader("content-type", "application/octet-stream");
+    x.open(metode, url);
+    for (const [k, v] of Object.entries(kepala)) x.setRequestHeader(k, v);
     x.upload.onprogress = (e) => e.lengthComputable && maju(Math.round((e.loaded / e.total) * 100));
     x.onerror = () => gagal(new Error("Koneksi terputus saat mengunggah."));
     x.onload = () => {
-      let r: (MediaRingkas & { galat?: string }) | null = null;
+      let r: Jawaban | null = null;
       try { r = JSON.parse(x.responseText); } catch { /* ditangani di bawah */ }
-      if (x.status === 200 && r) ok(r);
-      else gagal(new Error(r?.galat ?? "Unggahan gagal. Coba lagi."));
+      if (x.status >= 200 && x.status < 300) ok(r);
+      else gagal(new Error(r?.galat ?? GAGAL));
     };
     x.send(berkas);
   });
+}
+
+async function kirim(berkas: File, maju: (p: number) => void): Promise<MediaRingkas> {
+  const { url, id } = await minta("/api/media/mulai", { ukuran: berkas.size });
+  if (url) {
+    const tipe = berkas.type || TIPE[berkas.name.split(".").pop()?.toLowerCase() ?? ""] || "application/octet-stream";
+    await kirimBerkas("PUT", url, berkas, { "content-type": tipe }, maju);
+    return minta("/api/media/selesai", { id, nama: berkas.name });
+  }
+  const r = await kirimBerkas("POST", "/api/media", berkas, {
+    "x-nama-berkas": encodeURIComponent(berkas.name), "content-type": "application/octet-stream",
+  }, maju);
+  if (!r) throw new Error(GAGAL);
+  return r;
 }
 
 export function Unggah({ selesai }: { selesai?: (m: MediaRingkas) => void }) {

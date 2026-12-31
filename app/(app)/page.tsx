@@ -50,7 +50,7 @@ export default async function Beranda() {
         <Link className="tombol utama" href="/konten/baru">Tulis konten</Link>
       </header>
 
-      {!detak[0]?.hidup && <p className="peringatan">Penjadwal tidak berjalan, jadi konten belum akan terbit otomatis. Jalankan <code>npm run worker</code>.</p>}
+      {!detak[0]?.hidup && <p className="peringatan">Penjadwal tidak berjalan, jadi konten belum akan terbit otomatis. {process.env.VERCEL ? "Pasang cron Supabase dari laptop dengan" : "Jalankan"} <code>{process.env.VERCEL ? "npm run jadwal" : "npm run worker"}</code>.</p>}
 
       <section className="pekan" aria-label="Jadwal pekan ini">
         {Array.from({ length: 7 }, (_, i) => geserHari(senin, i)).map((t) => {

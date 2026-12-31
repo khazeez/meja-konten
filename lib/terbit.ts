@@ -1,10 +1,9 @@
 import { kredensial } from "./akun";
 import { q } from "./db";
-import { publikHttps } from "./env";
 import { catatRiwayat, PILIH_DRAF, type Draf } from "./konten";
 import { MetaGalat } from "./meta/http";
 import { ambilPermalink, AWALAN_ANAK, facebook, penerbitContainer, type Kiriman, type Kredensial } from "./meta/penerbit";
-import { urlPublik } from "./media";
+import { urlPublik } from "./gudang";
 import { NAMA } from "./platform";
 
 const JEDA_ULANG = [60, 300, 900]; // detik
@@ -56,15 +55,15 @@ async function majukan(d: Draf) {
   if (belumMulai && d.jadwal && Date.now() - d.jadwal.getTime() > TERLEWAT) {
     throw new Berhenti("Jadwal terlewat lebih dari 6 jam karena penjadwal sempat mati. Tentukan jadwal baru.");
   }
-  if (d.media.length && !publikHttps()) {
-    throw new Berhenti("Media hanya bisa diambil Meta jika PUBLIC_URL memakai alamat HTTPS publik.");
-  }
   const isi: Kiriman = {
     teks: d.teks,
     media: d.media.map((m) => ({
       jenis: m.jenis, url: urlPublik(d.platform === "instagram" && m.berkas_ig ? m.berkas_ig : m.berkas),
     })),
   };
+  if (isi.media.some((m) => !m.url.startsWith("https://"))) {
+    throw new Berhenti("Media hanya bisa diambil Meta dari alamat HTTPS publik.");
+  }
   if (d.platform === "facebook") await lewatFacebook(d, k, isi);
   else await lewatContainer(d, k, isi, penerbitContainer[d.platform]);
 }
