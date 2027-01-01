@@ -18,6 +18,9 @@ const GAMBAR = {
   mata: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6ZM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z",
   suka: "M12 19.5S4.5 15 4.5 9.5A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7.5 1.5c0 5.5-7.5 10-7.5 10Z",
   peringatan: "M12 4.5 3.5 19h17zM12 10v4M12 16.6v.01",
+  kunci: "M6 11h12v8.5H6zM8.5 11V8.5a3.5 3.5 0 0 1 7 0V11",
+  lonceng: "M6 17h12l-1.5-2.5V11a4.5 4.5 0 0 0-9 0v3.5zM10.5 19.5h3",
+  unduh: "M12 4.5v10M8 11l4 4 4-4M5 19.5h14",
   cek: "m6 12.5 4 4 8-9",
 };
 /** Ikon kecil, selalu didampingi teks. Warnanya seragam; `w` hanya untuk yang perlu diperhatikan (jingga) atau sudah beres (hijau). */

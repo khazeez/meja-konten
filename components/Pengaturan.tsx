@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useState } from "react";
-import { aksiAplikasi, aksiSambung } from "@/app/aksi";
+import { aksiAplikasi, aksiSambung, aksiTelegram } from "@/app/aksi";
 import type { Platform } from "@/lib/platform";
 import { kirimForm, Pesan } from "./Form";
 import { kabari } from "./Toast";
@@ -28,6 +28,20 @@ export function FormToken({ brand, p, ganti }: { brand: number; p: Platform; gan
           <select id="halaman" name="halaman">{h.halaman.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select></>
       )}
       <div><button className="tombol utama" disabled={jalan}>{jalan ? "Memeriksa ke Meta" : h.halaman ? "Sambungkan Halaman ini" : ganti ? "Ganti token" : "Sambungkan"}</button></div>
+      <Pesan h={h} />
+    </form>
+  );
+}
+
+const telegram = denganKabar(aksiTelegram);
+export function FormBot({ ganti }: { ganti: boolean }) {
+  const [h, kirim, jalan] = useActionState(telegram, {});
+  return (
+    <form className="tumpuk rapat" onSubmit={(e) => { e.preventDefault(); kirimForm(e, kirim); }}>
+      <input type="hidden" name="aksi" value="bot" />
+      <label htmlFor="token-bot">{ganti ? "Token bot baru" : "Token bot"}</label>
+      <input id="token-bot" name="token" {...RAHASIA} placeholder="Tempel token dari BotFather" required />
+      <div><button className="tombol utama" disabled={jalan}>{jalan ? "Memeriksa ke Telegram" : "Simpan"}</button></div>
       <Pesan h={h} />
     </form>
   );

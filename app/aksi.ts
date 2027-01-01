@@ -9,9 +9,12 @@ import { jelaskanGalatDb, q } from "@/lib/db";
 import { Galat } from "@/lib/galat";
 import { kirimBalasan, siapkanBalasan } from "@/lib/inbox";
 import * as K from "@/lib/konten";
+import { hapusIde, pakaiIde, simpanIde } from "@/lib/ide";
 import { hapusMedia } from "@/lib/media";
+import { hapusBot, hubungkanChat, putuskanChat, simpanBot } from "@/lib/telegram";
+import { hapusPostingan } from "@/lib/terbit";
 import { aturIzinKlien, cabutKlien } from "@/lib/oauth";
-import { sebagai, simpanOwner } from "@/lib/owner";
+import { pelakuKini, sebagai, simpanOwner } from "@/lib/owner";
 import { PLATFORM, type Platform } from "@/lib/platform";
 import { dariWib } from "@/lib/waktu";
 
@@ -68,6 +71,7 @@ export async function aksiKontenBaru(_: Hasil, f: FormData): Promise<Hasil> {
     id = await K.buatKonten(
       { brand_id: brand(f), topik: teks(f, "topik"), tujuan: teks(f, "tujuan"), catatan: teks(f, "catatan"), sumber: "manual" },
       PLATFORM.filter((p) => f.getAll("platform").includes(p)).map((p) => ({ platform: p, teks: "", usulan_jadwal: usulan })));
+    if (teks(f, "ide")) await pakaiIde(brand(f), teks(f, "ide"), id);
   });
   if (h.galat) return h;
   redirect(`/konten/${id}`);
@@ -131,6 +135,10 @@ export async function aksiDraf(_: Hasil, f: FormData): Promise<Hasil> {
       case "pindah": await K.pindahJadwal(id, jadwal(f)); return { ok: "Jadwal dipindahkan." };
       case "ke-draf": await K.kembalikanKeDraf(id, dicek); return;
       case "coba-lagi": await K.cobaLagi(id, dicek); return;
+      case "hapus-postingan": {
+        const { platform: p } = await hapusPostingan(await K.brandDraf(id), id, true, pelakuKini());
+        return { ok: `Postingan dihapus dari ${p}.` };
+      }
       case "tandai-terbit": await K.tandaiTerbit(id); return;
       case "hapus": {
         await K.hapusDraf(id);
@@ -167,6 +175,23 @@ export const aksiOwner = async (_: Hasil, f: FormData) => jalankan(async () => {
 export const aksiPassword = async (_: Hasil, f: FormData) => jalankan(async () => {
   await ubahPassword(teks(f, "password_lama"), teks(f, "password_baru"));
   return { ok: "Password diganti." };
+});
+
+export const aksiIde = async (_: Hasil, f: FormData) => jalankan(async () => {
+  await simpanIde(brand(f), { judul: teks(f, "judul"), sudut: teks(f, "sudut"), sumber: teks(f, "sumber") }, pelakuKini());
+  return { ok: "Ide tersimpan." };
+});
+export const aksiHapusIde = async (_: Hasil, f: FormData) => jalankan(async () => { await hapusIde(brand(f), teks(f, "id")); return { ok: "Ide dihapus." }; });
+
+export const aksiTelegram = async (_: Hasil, f: FormData) => jalankan(async () => {
+  const mau = teks(f, "aksi");
+  if (mau === "bot") { await simpanBot(teks(f, "token")); return { ok: "Bot tersimpan." }; }
+  if (mau === "hapus-bot") { await hapusBot(); return { ok: "Bot dihapus." }; }
+  const o = await ownerKini();
+  if (!o) throw new Galat("Keluar dulu, lalu masuk lagi dengan username kamu.");
+  if (mau === "putus") { await putuskanChat(o.id); return { ok: "Pengingat dimatikan." }; }
+  await hubungkanChat(o.id);
+  return { ok: "Telegram tersambung." };
 });
 
 export const aksiBrand = async (_: Hasil, f: FormData) => jalankan(async () => {

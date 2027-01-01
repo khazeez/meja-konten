@@ -1,4 +1,4 @@
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { env } from "./env";
@@ -63,4 +63,5 @@ export async function info(id: string) {
   return Number(periksa(await klien().info(id)).size ?? 0);
 }
 export const unduh = async (id: string) => Buffer.from(await periksa(await klien().download(id)).arrayBuffer());
+export const baca = (berkas: string) => (diSupabase() ? unduh(berkas) : readFile(lokasi(berkas)));
 export const pindah = async (dari: string, ke: string) => { periksa(await klien().move(dari, ke)); };

@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { aksiBrand, aksiCabut, aksiHapusAplikasi, aksiHapusBrand, aksiKeluar, aksiOwner, aksiPassword, aksiPutus } from "@/app/aksi";
+import { aksiBrand, aksiCabut, aksiHapusAplikasi, aksiHapusBrand, aksiKeluar, aksiOwner, aksiPassword, aksiPutus, aksiTelegram } from "@/app/aksi";
 import { Form, Salin, TombolYakin } from "@/components/Form";
 import { IkonPlatform, Lambang } from "@/components/Ikon";
 import { SakelarIzin } from "@/components/Sakelar";
-import { ContohCaption, FormAplikasi, FormToken } from "@/components/Pengaturan";
+import { ContohCaption, FormAplikasi, FormBot, FormToken } from "@/components/Pengaturan";
 import { Password } from "@/components/Password";
 import { brandAktif } from "@/lib/aktif";
 import { ambilBrand, isiBrand } from "@/lib/brand";
@@ -14,6 +14,7 @@ import { publikHttps } from "@/lib/env";
 import { klienAktif, sumberMcp } from "@/lib/oauth";
 import { adaOwner } from "@/lib/owner";
 import { NAMA, PLATFORM, type Platform } from "@/lib/platform";
+import { statusTelegram } from "@/lib/telegram";
 import { lengkapWib } from "@/lib/waktu";
 
 export const metadata = { title: "Pengaturan" };
@@ -48,6 +49,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
   const { aktif, semua } = await brandAktif();
   const [b, akun, klien, app, isi, saya, ada] = await Promise.all([ambilBrand(aktif.id), semuaAkun(aktif.id), klienAktif(), aplikasiMeta(), isiBrand(aktif.id), ownerKini(), adaOwner()]);
   const banyak = semua.length > 1;
+  const tg = bagian === "profil" ? await statusTelegram(saya?.id ?? null) : null;
   return (
     <div className="kolom atur">
       <header className="kepala"><h1>Pengaturan</h1><form action={aksiKeluar}><button className="teks">Keluar</button></form></header>
@@ -92,8 +94,9 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
           <div className="baris aksi-utama"><button className="tombol utama">Simpan</button></div>
         </Form>}
       </section>
-      {saya && <section className="lembar">
-        <div><h2>Ganti password</h2><p className="redup kecil">Hanya untuk {saya.nama}. Perangkat lain yang memakai akunmu harus masuk lagi.</p></div>
+      <ul className="daftar">
+      {saya && <Baris ikon={<Lambang g="kunci" />} nama="Ganti password" ket={`Hanya untuk ${saya.nama}`} status={null} aksi="Ganti">
+        <p className="redup kecil">Setelah diganti, perangkat lain yang memakai akunmu harus masuk lagi.</p>
         <Form aksi={aksiPassword} kosongkan>
           <input type="text" name="username" autoComplete="username" defaultValue={saya.username} hidden />
           <div className="isian-brand">
@@ -102,7 +105,26 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
           </div>
           <div className="baris"><button className="tombol utama">Ganti password</button></div>
         </Form>
-      </section>}</>}
+      </Baris>}
+      <Baris ikon={<Lambang g={tg?.terhubung && !tg.kesalahan ? "cek" : "lonceng"} w={tg?.terhubung && !tg.kesalahan ? "hijau" : undefined} />} nama="Pengingat Telegram" ket="Draf menunggu, waktunya posting, dan gagal terbit" aksi="Sambungkan"
+        status={tg?.kesalahan ? <span className="status gagal">Bermasalah</span> : tg?.terhubung ? <span className="status terbit">Tersambung</span> : null} bawah={tg?.kesalahan ? <p className="galat">{tg.kesalahan}</p> : null}>
+        {!tg || tg.kesalahan ? <>
+          <ol className="langkah"><li><span>Di Telegram, buka <a href="https://t.me/BotFather" target="_blank" rel="noreferrer">BotFather</a>, lalu kirim /newbot dan ikuti langkahnya.</span></li><li><span>Salin token yang diberikan, lalu tempel di sini.</span></li></ol>
+          <FormBot ganti={!!tg} />
+        </> : !tg.tautan ? <p className="peringatan">Keluar dulu, lalu masuk lagi dengan username kamu.</p> : tg.terhubung ? <p className="redup kecil">Pengingat untukmu dikirim lewat @{tg.bot}.</p> : <>
+          <ol className="langkah"><li><span>Buka botnya, lalu tekan Start.</span></li><li><span>Kembali ke sini dan tekan Sudah.</span></li></ol>
+          <Form aksi={aksiTelegram}><div className="baris"><a className="tombol" href={tg.tautan} target="_blank" rel="noreferrer">Buka @{tg.bot}</a><button className="tombol utama" name="aksi" value="hubungkan">Sudah</button></div></Form>
+        </>}
+        {tg && <Form aksi={aksiTelegram}><div className="baris">
+          {tg.terhubung && <button className="tombol" name="aksi" value="putus">Matikan untukku</button>}
+          <TombolYakin label="Hapus bot" tanya="Hapus bot? Pengingat berhenti untuk semua orang." ya="Ya, hapus" value="hapus-bot" />
+        </div></Form>}
+      </Baris>
+      <Baris ikon={<Lambang g="unduh" />} nama="Cadangan data" ket="Unduh salinan konten, brand, ide, dan foto" status={null} aksi="Unduh">
+        <p className="redup kecil">Berisi semua brand dalam satu file ZIP. Token, password, dan isi pesan tidak ikut. Simpan di tempat aman, karena aplikasi belum bisa memasukkannya kembali secara otomatis.</p>
+        <div className="baris"><a className="tombol utama" href="/api/cadangan?media" download>Dengan foto dan video</a><a className="tombol" href="/api/cadangan" download>Tulisan saja</a></div>
+      </Baris>
+      </ul></>}
 
       {bagian === "ai" && <>
         <section className="lembar">

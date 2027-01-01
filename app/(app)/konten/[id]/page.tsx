@@ -10,6 +10,7 @@ import { Segarkan } from "@/components/Segarkan";
 import { NAMA_ASISTEN } from "@/lib/asisten";
 import { brandAktif } from "@/lib/aktif";
 import { ambilBrand } from "@/lib/brand";
+import { BISA_HAPUS } from "@/lib/meta/penerbit";
 import { semuaAkun } from "@/lib/akun";
 import { wajibMasuk } from "@/lib/auth";
 import { ambilKonten, riwayatDraf, uuidSah, type Draf } from "@/lib/konten";
@@ -162,9 +163,11 @@ function Tindakan({ d, tersambung }: { d: Draf; tersambung: boolean }) {
       <input type="hidden" name="konten" value={d.konten_id} />
       <div className="baris">
         {d.status === "disetujui" && tersambung && <button className="tombol" name="aksi" value="tandai-terbit">Tandai sudah terbit</button>}
+        {d.status === "terbit" && d.remote_id && tersambung && BISA_HAPUS[d.platform] && <TombolYakin label={`Hapus dari ${NAMA[d.platform]}`} className="tombol bahaya" tanya={`Hapus permanen postingan ini dari ${NAMA[d.platform]}? Tidak bisa dibatalkan.`} ya="Ya, hapus permanen" value="hapus-postingan" />}
         {["disetujui", "terjadwal"].includes(d.status) && <button className="tombol" name="aksi" value="ke-draf">Batalkan jadwal</button>}
-        <TombolYakin label={`Hapus versi ${NAMA[d.platform]} saja`} tanya={d.status === "terbit" ? "Hapus catatan ini? Postingan aslinya tetap ada." : "Hapus versi ini?"} ya="Ya, hapus" value="hapus" />
+        <TombolYakin label={d.status === "terbit" ? "Hapus catatan di sini" : `Hapus versi ${NAMA[d.platform]} saja`} tanya={d.status === "terbit" ? "Hapus catatan ini? Postingan aslinya tetap ada." : "Hapus versi ini?"} ya="Ya, hapus" value="hapus" />
       </div>
+      {d.status === "terbit" && !BISA_HAPUS[d.platform] && <p className="redup kecil">Postingan {NAMA[d.platform]} hanya bisa dihapus langsung di aplikasinya{d.permalink && <>, <a href={d.permalink} target="_blank" rel="noreferrer">buka postingannya</a></>}.</p>}
     </Form>
   );
 }

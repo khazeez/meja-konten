@@ -1,9 +1,9 @@
 /** @type {import("next").NextConfig} */
 const config = {
   poweredByHeader: false,
-  serverExternalPackages: ["pg", "sharp"],
-  // Sertifikat dibaca saat berjalan, jadi harus ikut terbawa ke server Vercel.
-  outputFileTracingIncludes: { "/*": ["./supabase-ca.crt"] },
+  serverExternalPackages: ["pg", "sharp", "@resvg/resvg-js"],
+  // Dibaca saat berjalan, jadi harus ikut terbawa ke server Vercel: sertifikat, huruf, dan pembuat gambar.
+  outputFileTracingIncludes: { "/*": ["./supabase-ca.crt"], "/mcp": ["./supabase-ca.crt", "./fonts/*.ttf", "./node_modules/@resvg/**/*"] },
   async headers() {
     return [
       {

@@ -278,8 +278,8 @@ test("postingan yang gagal atau tidak bisa dihapus tidak dicatat terhapus", asyn
 
 test("MCP tidak punya jalan untuk menyetujui atau mengirim balasan", async () => {
   const s = buatServerMcp({ asisten: "claude", bolehJadwal: true }) as unknown as { _registeredTools: object };
-  assert.deepEqual(Object.keys(s._registeredTools).sort(), ["ambil_konten", "ambil_profil_brand", "baca_percakapan", "batalkan_jadwal", "buat_konten",
-    "daftar_brand", "daftar_konten", "daftar_media", "daftar_pesan", "hapus_draf", "hapus_postingan", "jadwalkan_konten", "lihat_statistik", "selesaikan_unggahan", "siapkan_balasan", "siapkan_unggahan", "terbitkan_sekarang", "ubah_draf", "unggah_dari_tautan"]);
+  assert.deepEqual(Object.keys(s._registeredTools).sort(), ["ambil_konten", "ambil_profil_brand", "baca_percakapan", "batalkan_jadwal", "buat_gambar", "buat_konten",
+    "daftar_brand", "daftar_ide", "daftar_konten", "daftar_media", "daftar_pesan", "hapus_draf", "hapus_postingan", "jadwalkan_konten", "lihat_statistik", "selesaikan_unggahan", "siapkan_balasan", "siapkan_unggahan", "simpan_ide", "terbitkan_sekarang", "ubah_draf", "unggah_dari_tautan"]);
   assert.doesNotMatch(await readFile("lib/mcp.ts", "utf8"), /setujuiDraf|simpanDraf|cobaLagi|tandaiTerbit|pindahJadwal|kirimBalasan/);
 });
 

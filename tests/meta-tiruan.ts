@@ -20,7 +20,7 @@ export async function metaTiruan() {
       p: { ...Object.fromEntries(u.searchParams), ...(json ? { json: badan } : Object.fromEntries(new URLSearchParams(badan))) },
     };
     panggilan.push(c);
-    const b = (await atur(c)) ?? { isi: c.metode === "POST" ? { id: `id${++n}` } : c.p.fields?.includes("status") ? { status: "FINISHED", status_code: "FINISHED" } : { id: "x", permalink: "https://contoh.test/p", data: [] } };
+    const b = (await atur(c)) ?? { isi: c.metode === "POST" ? { id: `id${++n}` } : c.metode === "DELETE" ? { success: true } : c.p.fields?.includes("status") ? { status: "FINISHED", status_code: "FINISHED" } : { id: "x", permalink: "https://contoh.test/p", data: [] } };
     if (b.putus) return void req.socket.destroy();
     res.writeHead(b.kode ?? 200, { "content-type": "application/json" }).end(JSON.stringify(b.isi ?? {}));
   });

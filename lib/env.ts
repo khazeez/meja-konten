@@ -38,6 +38,7 @@ export const env = {
   get igRefreshBase() { return process.env.META_IG_BASE || "https://graph.instagram.com"; },
   get fbBase() { return process.env.META_FB_BASE || `https://graph.facebook.com/${VERSI}`; },
   get threadsBase() { return process.env.META_THREADS_BASE || "https://graph.threads.com/v1.0"; },
+  get telegramBase() { return process.env.TELEGRAM_BASE || "https://api.telegram.org"; },
   get threadsRefreshBase() { return process.env.META_THREADS_BASE || "https://graph.threads.com"; },
 };
 

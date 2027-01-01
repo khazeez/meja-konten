@@ -11,7 +11,9 @@ import { ambilKonten, batalkanJadwalOlehAi, brandDraf, singkirkanOlehAi, buatKon
 import { diSupabase, idUnggahSah, mulaiUnggah, penyimpananSiap } from "./gudang";
 import { daftarMedia, simpanDariTautan, terimaUnggahan } from "./media";
 import type { Akses } from "./oauth";
-import { hapusPostinganOlehAi } from "./terbit";
+import { hapusPostingan } from "./terbit";
+import { buatGambar, MAKS_SVG, UKURAN_GAMBAR } from "./gambar";
+import { ambilIde, daftarIde, KECOCOKAN, pakaiIde, simpanIde } from "./ide";
 import { ringkasStatistik } from "./statistik";
 import { BATAS_TEKS, hitungKarakter, periksa, PLATFORM, type MediaRingkas, type Platform, type Status } from "./platform";
 import { dariWib, keInputWib } from "./waktu";
@@ -24,7 +26,9 @@ Cara kerja:
 3. Fakta, angka, harga, dan klaim hanya boleh berasal dari brief pengguna. Jika kurang, tanyakan; jangan mengarang.
 4. Simpan dengan buat_konten, lalu berikan tautannya kepada pengguna.
 5. Untuk foto atau video: bila pengguna memberi tautan publik, pakai unggah_dari_tautan. Bila berkasnya terlampir di chat, pakai siapkan_unggahan. Setelah dapat media_id, pasang ke draf dengan ubah_draf. Jangan bilang sudah terunggah sebelum media_id-nya ada.
-6. Bila sebuah draf punya catatan_revisi, itu permintaan perbaikan dari pengguna. Perbaiki dengan ubah_draf.
+6. Untuk poster, kutipan, atau promo tanpa foto asli, rancang sendiri dengan buat_gambar. Periksa contoh yang dikembalikan; bila ada teks terpotong atau bertumpuk, perbaiki dan buat lagi sebelum memasangnya.
+7. Bila pengguna ingin menampung ide dulu, pakai simpan_ide. Sebelum mencari ide baru, lihat daftar_ide supaya tidak berulang. Bila menulis dari ide tersimpan, isi ide_id di buat_konten.
+8. Bila sebuah draf punya catatan_revisi, itu permintaan perbaikan dari pengguna. Perbaiki dengan ubah_draf.
 Kamu bisa membuat draf, mengusulkan jadwal, dan menyiapkan balasan. Hanya pengguna yang bisa menyetujui konten dan mengirim balasan, lewat aplikasi.
 Menjadwalkan, membatalkan jadwal, dan menerbitkan hanya untuk konten yang sudah disetujui, dan hanya bila pengguna memintanya langsung di chat ini.
 Menghapus juga hanya atas permintaan langsung pengguna di chat ini. hapus_draf untuk yang belum terbit dan bisa dipulihkan. hapus_postingan untuk yang sudah tayang dan permanen: tunjukkan dulu postingannya, lalu tunggu pengguna menjawab ya.
@@ -114,6 +118,7 @@ export function buatServerMcp({ asisten, bolehJadwal }: Akses) {
     description: "Panggil ambil_profil_brand dulu. Menyimpan satu topik sebagai draf, satu versi per platform. Fakta dan harga hanya dari pengguna, jangan mengarang. Teks sudah lengkap: pembuka, isi, ajakan, dan hashtag. Batas karakter: Instagram 2200 (maks 30 hashtag), Threads 500.",
     inputSchema: {
       brand_id: zBrand,
+      ide_id: z.string().optional().describe("Bila konten ini ditulis dari ide di daftar_ide"),
       topik: z.string().min(1).max(200),
       tujuan: z.string().max(500).optional(),
       catatan: z.string().max(5000).optional().describe("Fakta pendukung dari brief pengguna"),
@@ -128,7 +133,9 @@ export function buatServerMcp({ asisten, bolehJadwal }: Akses) {
       if (n > BATAS_TEKS[d.platform]) throw new Galat(`Teks ${d.platform} ${n} karakter, maksimal ${BATAS_TEKS[d.platform]}. Persingkat lalu simpan lagi.`);
     }
     await cekKataTerlarang(brand.id, a.draf.flatMap((d) => [d.teks, ...(d.pembuka_lain ?? [])]));
+    const ide = a.ide_id ? await ambilIde(brand.id, a.ide_id) : null;
     const id = await buatKonten({ ...a, brand_id: brand.id, sumber: asisten }, a.draf.map((d) => ({ ...d, usulan_jadwal: jadwal(d.usulan_jadwal) })));
+    if (ide) await pakaiIde(brand.id, ide.id, id);
     const { draf } = (await ambilKonten(id))!;
     return { brand: brand.nama, tautan: tautan(id), draf: draf.map(ringkas) };
   }));
@@ -213,7 +220,7 @@ export function buatServerMcp({ asisten, bolehJadwal }: Akses) {
   }, (a) => jawab(async () => {
     izinJadwal();
     const b = await pilih(a.brand_id);
-    const pos = await hapusPostinganOlehAi(b.id, a.draf_id, a.konfirmasi, pelaku);
+    const pos = await hapusPostingan(b.id, a.draf_id, a.konfirmasi, pelaku);
     return a.konfirmasi
       ? { pesan: `Postingan sudah dihapus dari ${pos.platform}. Isinya masih tersimpan di aplikasi, bagian Ditolak.`, brand: b.nama, ...pos }
       : { pesan: "Belum dihapus. Tunjukkan postingan ini ke pengguna dan tanyakan apakah yakin menghapusnya permanen.", brand: b.nama, ...pos };
@@ -235,6 +242,42 @@ export function buatServerMcp({ asisten, bolehJadwal }: Akses) {
       })),
     };
   }));
+
+  s.registerTool("buat_gambar", {
+    title: "Buat gambar dari rancangan SVG", annotations: TULIS,
+    description: `Mengubah SVG rancanganmu menjadi gambar siap posting, lalu mengembalikan media_id dan contoh hasilnya. Kanvas dalam piksel: ${Object.entries(UKURAN_GAMBAR).map(([k, [w, h]]) => `${k} ${w}x${h}`).join(", ")}; pakai viewBox seukuran itu. Huruf yang tersedia: Plus Jakarta Sans (400, 600, 800), Playfair Display (700), Caveat (700); emoji tidak tersedia, gambar sebagai bentuk. Teks tidak turun baris sendiri, jadi pecah dengan tspan dan sisakan tepi minimal 80. Foto brand: <image href="media:MEDIA_ID" .../> dengan media_id dari daftar_media. Ditolak bila berisi script, tautan, use, animasi, komentar, atau sumber luar.`,
+    inputSchema: { brand_id: zBrand, nama: zNama, svg: z.string().min(20).max(MAKS_SVG), ukuran: z.enum(Object.keys(UKURAN_GAMBAR) as [keyof typeof UKURAN_GAMBAR]).default("potret") },
+  }, async (a) => {
+    let contoh = "";
+    const r = await jawab(async () => {
+      const b = await pilih(a.brand_id);
+      const g = await buatGambar(b.id, a.svg, a.ukuran, a.nama);
+      contoh = g.contoh;
+      return sebutMedia(g.media);
+    });
+    return contoh ? { ...r, content: [...r.content, { type: "image" as const, data: contoh, mimeType: "image/jpeg" }] } : r;
+  });
+
+  s.registerTool("simpan_ide", {
+    title: "Simpan ide konten", annotations: TULIS,
+    description: "Menampung ide ke bank ide satu brand, belum jadi draf. Sumber hanya diisi link yang benar-benar kamu buka atau diberikan pengguna.",
+    inputSchema: { brand_id: zBrand, ide: z.array(z.object({
+      judul: z.string().min(1).max(200), sudut: z.string().max(2000).optional().describe("Sudut pandang atau cara membahasnya"), sumber: z.string().max(1000).optional().describe("Link https"),
+      kecocokan: z.enum(KECOCOKAN).optional().describe("Seberapa cocok dengan brand ini"), risiko: z.string().max(500).optional().describe("Hal yang perlu hati-hati, misalnya klaim atau isu sensitif"),
+    })).min(1).max(20) },
+  }, (a) => jawab(async () => {
+    const b = await pilih(a.brand_id);
+    const id: string[] = [];
+    for (const i of a.ide) id.push(await simpanIde(b.id, i, pelaku));
+    return { pesan: `${id.length} ide disimpan untuk ${b.nama}.`, ide_id: id, tautan: `${env.publicUrl}/ide` };
+  }));
+
+  s.registerTool("daftar_ide", {
+    title: "Lihat bank ide", annotations: BACA, description: "Ide konten yang tersimpan untuk satu brand, yang belum dipakai lebih dulu.",
+    inputSchema: { brand_id: zBrand },
+  }, (a) => jawab(async () => (await daftarIde((await pilih(a.brand_id)).id, 100)).map((i) => ({
+    ide_id: i.id, judul: i.judul, sudut: i.sudut, sumber: i.sumber, kecocokan: i.kecocokan, risiko: i.risiko, status: i.konten_id ? "sudah jadi konten" : "belum dipakai", konten_id: i.konten_id ?? undefined,
+  }))));
 
   s.registerTool("unggah_dari_tautan", {
     title: "Unggah foto atau video dari tautan", annotations: { ...TULIS, openWorldHint: true },

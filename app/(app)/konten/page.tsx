@@ -23,7 +23,7 @@ export default async function DaftarKonten({ searchParams }: { searchParams: Pro
     <>
       <header className="kepala">
         <h1>Konten</h1>
-        <div className="baris"><Link className="tombol" href="/persetujuan">Persetujuan</Link><Link className="tombol" href="/pustaka">Foto dan video</Link><Link className="tombol utama" href="/konten/baru">Tulis konten</Link></div>
+        <div className="baris empat"><Link className="tombol" href="/persetujuan">Persetujuan</Link><Link className="tombol" href="/ide">Ide</Link><Link className="tombol" href="/pustaka">Foto dan video</Link><Link className="tombol utama" href="/konten/baru">Tulis konten</Link></div>
       </header>
       <nav className="saring" aria-label="Saring status">
         <Link href="/konten" aria-current={!aktif ? "page" : undefined}>Semua</Link>

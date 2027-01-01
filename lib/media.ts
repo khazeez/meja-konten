@@ -112,6 +112,11 @@ export async function simpanDariTautan(brandId: number, url: string, namaAsli?: 
   return catat(brandId, `${nama}.${ext}`, null, asli, "video", isi.length);
 }
 
+export async function simpanGambar(brandId: number, isi: Buffer, nama: string) {
+  if (!gudang.penyimpananSiap()) throw new Galat("Penyimpanan foto dan video belum diaktifkan di server.");
+  return simpanFoto(brandId, isi, acak(18), nama);
+}
+
 async function simpanFoto(brandId: number, sumber: string | Buffer, nama: string, namaAsli: string) {
   // Semua foto menjadi JPEG karena Instagram hanya menerima JPEG. Metadata lokasi ikut terbuang.
   const { data, info } = await sharp(sumber).rotate().resize(2048, 2048, { fit: "inside", withoutEnlargement: true })

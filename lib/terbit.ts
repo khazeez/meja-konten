@@ -41,13 +41,13 @@ export async function prosesTerbit() {
 }
 
 /** Menghapus postingan yang sudah tayang. Tanpa `yakin`, hanya memeriksa dan mengembalikan yang akan dihapus. */
-export async function hapusPostinganOlehAi(brandId: number, id: string, yakin: boolean, pelaku: string) {
+export async function hapusPostingan(brandId: number, id: string, yakin: boolean, pelaku: string) {
   const [d] = uuidSah(id) ? await q<Draf>(`${PILIH_DRAF} where d.id = $1`, [id]) : [];
   if (!d) throw new Galat("Draf tidak ditemukan.");
   if (d.brand_id !== brandId) throw new Galat("Draf ini milik brand lain.");
   if (d.status !== "terbit") throw new Galat("Konten ini belum terbit. Untuk yang belum terbit, pakai hapus_draf.");
   const nama = NAMA[d.platform];
-  const sendiri = `Minta pengguna menghapusnya sendiri di ${nama}${d.permalink ? `: ${d.permalink}` : ""}.`;
+  const sendiri = `Hapus langsung di ${nama}${d.permalink ? `: ${d.permalink}` : ""}.`;
   if (!BISA_HAPUS[d.platform]) throw new Galat(`${nama} tidak menyediakan hapus postingan untuk jenis sambungan ini. ${sendiri}`);
   if (!d.remote_id) throw new Galat(`Postingan ini tidak diterbitkan lewat aplikasi, jadi tidak bisa dihapus dari sini. ${sendiri}`);
   const k = await kredensial(d.brand_id, d.platform);
